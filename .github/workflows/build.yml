@@ -56,15 +56,57 @@ jobs:
           APP_PATH="build/macos/Build/Products/Release/flutter_pos.app"
           IDENTITY="Developer ID Application: Dwight Danda ($APPLE_TEAM_ID)"
 
-          # Sign all frameworks and helpers first, then the app
+          # Sign inside out: every nested binary first, then the bundle itself.
+          #
+          # --timestamp is not optional: notarization refuses a signature that carries no
+          # secure timestamp, so without it the submission below fails.
+          #
+          # --deep is gone. Apple deprecated it and it signs nested code with the wrong
+          # rules, which is one of the common reasons notarization rejects a Flutter app.
+          #
+          # --entitlements is on the bundle because re-signing replaces whatever the build
+          # applied. Without it the app ships with no entitlements at all, and under the
+          # hardened runtime that takes the camera away, which is the barcode scanner.
           find "$APP_PATH" -name "*.framework" -o -name "*.dylib" | while read f; do
-            codesign --deep --force --options runtime --sign "$IDENTITY" "$f"
+            codesign --force --timestamp --options runtime --sign "$IDENTITY" "$f"
           done
-          codesign --deep --force --options runtime --sign "$IDENTITY" "$APP_PATH"
+          codesign --force --timestamp --options runtime \
+            --entitlements macos/Runner/Release.entitlements \
+            --sign "$IDENTITY" "$APP_PATH"
 
-          # Verify
-          codesign --verify --verbose "$APP_PATH"
+          codesign --verify --strict --verbose=2 "$APP_PATH"
 
+      - name: Notarize and staple
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          APP_PATH="build/macos/Build/Products/Release/flutter_pos.app"
+
+          # Signing with a Developer ID has not been enough on its own since macOS 10.15:
+          # Gatekeeper also wants Apple's notarization ticket. Notarization costs nothing
+          # beyond the developer account the signing certificate already comes from.
+          #
+          # notarytool takes an archive, but the ticket is stapled to the .app, so this zip
+          # is only a carrier. The one people download is built after stapling, below.
+          /usr/bin/ditto -c -k --keepParent "$APP_PATH" "$RUNNER_TEMP/notarize.zip"
+
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" \
+            --apple-id "$APPLE_ID" \
+            --password "$APPLE_APP_PASSWORD" \
+            --team-id "$APPLE_TEAM_ID" \
+            --wait
+
+          xcrun stapler staple "$APP_PATH"
+          xcrun stapler validate "$APP_PATH"
+
+          # Gatekeeper's own verdict, as a downloaded copy will get it. The build fails
+          # here rather than letting a warning reach a shop.
+          spctl --assess --type execute --verbose=4 "$APP_PATH"
+
+      # After stapling, never before: the ticket lives in the .app, so an archive made
+      # earlier would carry an unstapled copy.
       - name: Zip app bundle
         run: |
           cd build/macos/Build/Products/Release
@@ -139,6 +181,27 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
 
+      # A till is worth tampering with, and the Windows build is not signed by anyone, so
+      # the download page can at least publish what the real file weighs out to.
+      - name: Checksums
+        id: sums
+        run: |
+          sha256sum flutter_pos_macos/flutter_pos_macos.zip flutter_pos_windows/flutter_pos_windows.zip \
+            | sed 's#[a-z_]*/##' > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          {
+            echo 'notes<<SUMS_EOF'
+            echo ''
+            echo '### Checksums (SHA-256)'
+            echo ''
+            echo '```'
+            cat SHA256SUMS.txt
+            echo '```'
+            echo ''
+            echo 'Verify before installing: `shasum -a 256 <file>` on macOS, `Get-FileHash <file>` on Windows.'
+            echo 'SUMS_EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
@@ -148,4 +211,7 @@ jobs:
           files: |
             flutter_pos_macos/flutter_pos_macos.zip
             flutter_pos_windows/flutter_pos_windows.zip
+            SHA256SUMS.txt
           generate_release_notes: true
+          append_body: true
+          body: ${{ steps.sums.outputs.notes }}
