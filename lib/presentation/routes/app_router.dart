@@ -185,9 +185,14 @@ class AppRouter {
         ),
         GoRoute(
           path: '/products',
-          pageBuilder: (_, _) => const NoTransitionPage(child: ProductListScreen()),
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: ProductListScreen()),
         ),
-        GoRoute(path: '/sales', builder: (_, _) => const SalesHistoryScreen()),
+        GoRoute(
+          path: '/sales',
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: SalesHistoryScreen()),
+        ),
         GoRoute(
           path: '/sales/detail',
           builder: (c, s) {
@@ -222,10 +227,15 @@ class AppRouter {
             return ReturnScreen(sale: sale);
           },
         ),
-        GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),
+        GoRoute(
+          path: '/sync',
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: SyncStatusScreen()),
+        ),
         GoRoute(
           path: '/customers',
-          builder: (_, _) => const CustomerSearchScreen(),
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: CustomerSearchScreen()),
         ),
         GoRoute(
           path: '/customers/groups',
@@ -233,26 +243,45 @@ class AppRouter {
         ),
         GoRoute(
           path: '/customers/:id',
-          builder: (_, s) => CustomerDetailScreen(customerId: s.pathParameters['id']!),
+          builder: (_, s) =>
+              CustomerDetailScreen(customerId: s.pathParameters['id']!),
         ),
         // Redesign screens
         GoRoute(
           path: '/transactions',
-          pageBuilder: (_, _) => const NoTransitionPage(child: TransactionsScreen()),
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: TransactionsScreen()),
         ),
-        GoRoute(path: '/payment-in', builder: (_, _) => const PaymentInScreen()),
-        GoRoute(path: '/party-transfer', builder: (_, _) => const PartyTransferScreen()),
+        GoRoute(
+          path: '/payment-in',
+          builder: (_, _) => const PaymentInScreen(),
+        ),
+        GoRoute(
+          path: '/party-transfer',
+          builder: (_, _) => const PartyTransferScreen(),
+        ),
         GoRoute(
           path: '/parties',
           pageBuilder: (_, _) => const NoTransitionPage(child: PartiesScreen()),
         ),
-        GoRoute(path: '/products/new', builder: (_, _) => const AddProductScreen()),
-        GoRoute(path: '/reports', builder: (_, _) => const SalesReportScreen()),
+        GoRoute(
+          path: '/products/new',
+          builder: (_, _) => const AddProductScreen(),
+        ),
+        GoRoute(
+          path: '/reports',
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: SalesReportScreen()),
+        ),
         GoRoute(
           path: '/profile',
           pageBuilder: (_, _) => const NoTransitionPage(child: ProfileScreen()),
         ),
-        GoRoute(path: '/app-settings', builder: (_, _) => const AppSettingsScreen()),
+        GoRoute(
+          path: '/app-settings',
+          pageBuilder: (_, _) =>
+              const NoTransitionPage(child: AppSettingsScreen()),
+        ),
       ],
     );
   }

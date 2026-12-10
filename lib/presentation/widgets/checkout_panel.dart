@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/theme/app_motion.dart';
 import '../../core/services/card_terminal_service.dart';
 import '../../core/network/network_info.dart';
 import '../../data/datasources/remote/sale_remote.dart';
@@ -1347,9 +1348,8 @@ class _CheckoutPanelState extends State<CheckoutPanel> {
                                       }
                                     }),
                                     child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 140,
-                                      ),
+                                      duration: AppMotion.state,
+                                      curve: AppMotion.curve,
                                       decoration: BoxDecoration(
                                         color: selected
                                             ? Theme.of(

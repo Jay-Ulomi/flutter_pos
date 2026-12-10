@@ -15,6 +15,9 @@ class AppMotion {
   /// A press answering back. Short enough that it never delays the next tap.
   static const Duration press = Duration(milliseconds: 110);
 
+  /// A selection, a colour or a surface changing in place.
+  static const Duration state = Duration(milliseconds: 160);
+
   /// Something arriving: a sheet, a panel, a row.
   static const Duration enter = Duration(milliseconds: 220);
 

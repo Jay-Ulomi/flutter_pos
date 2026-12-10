@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_motion.dart';
 import '../pressable.dart';
 
 /// Dots + numeric keypad for PIN entry. Calls [onCompleted] once [length]
@@ -103,7 +104,8 @@ class PinPadState extends State<PinPad> {
             final filled = i < _pin.length;
             final optional = i >= widget.minLength;
             return AnimatedContainer(
-              duration: const Duration(milliseconds: 120),
+              duration: AppMotion.press,
+              curve: AppMotion.curve,
               margin: const EdgeInsets.symmetric(horizontal: 7),
               width: 14,
               height: 14,

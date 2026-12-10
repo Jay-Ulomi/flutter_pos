@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -425,8 +427,8 @@ class _LaundryOrdersScreenState extends State<LaundryOrdersScreen> {
       final max = _ticketItemsScrollCtrl.position.maxScrollExtent;
       _ticketItemsScrollCtrl.animateTo(
         max,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
+        duration: AppMotion.scroll,
+        curve: AppMotion.move,
       );
     });
   }

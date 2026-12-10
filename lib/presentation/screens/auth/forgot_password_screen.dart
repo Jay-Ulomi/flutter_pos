@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/app_strings.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../data/datasources/remote/password_reset_remote.dart';
 import '../../../di/injection.dart';
 import '../../blocs/password_reset/password_reset_cubit.dart';
@@ -75,7 +76,10 @@ class _ForgotPasswordView extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
+                      duration: AppMotion.enter,
+                      reverseDuration: AppMotion.exit,
+                      switchInCurve: AppMotion.curve,
+                      switchOutCurve: AppMotion.curve,
                       child: switch (state.step) {
                         ResetStep.email => _EmailStep(key: const ValueKey('email'), state: state),
                         ResetStep.code => _CodeStep(key: const ValueKey('code'), state: state),
