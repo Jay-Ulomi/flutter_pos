@@ -24,30 +24,27 @@ class SaleProductTile extends StatelessWidget {
   /// Null when the cart line can't be stepped down here (serial/lot items).
   final VoidCallback? onRemove;
 
-  static const _tints = [
-    Color(0xFFE2EEDC),
-    Color(0xFFFDEFD9),
-    Color(0xFFFFF4D1),
-    Color(0xFFE4EEF6),
-    Color(0xFFF6E4EA),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final outOfStock = product.isOutOfStock;
     final inCart = quantity > 0;
-    final tint = _tints[product.name.hashCode.abs() % _tints.length];
 
+    // A product with no photograph used to get one of five pastels, picked from
+    // a hash of its name. The colour said nothing — not the category, not the
+    // stock, not the price — and a grid of them drowned out the colours that do
+    // mean something: the orange on low stock, the scrim on sold out, the
+    // primary border on what is already in the cart. The tile is quiet now, so
+    // those read at a glance across a full screen of goods.
     Widget placeholder() => Container(
-          color: theme.brightness == Brightness.light ? tint : cs.surfaceContainerHigh,
+          color: cs.surfaceContainerHighest,
           alignment: Alignment.center,
           child: Text(
             product.name.isEmpty ? '?' : product.name.characters.first.toUpperCase(),
             style: theme.textTheme.headlineMedium?.copyWith(
-              color: cs.primary.withValues(alpha: 0.7),
-              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
             ),
           ),
         );
