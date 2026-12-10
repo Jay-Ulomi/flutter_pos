@@ -19,7 +19,6 @@ import '../screens/customers/customer_detail_screen.dart';
 import '../screens/customers/customer_groups_screen.dart';
 import '../screens/customers/customer_search_screen.dart';
 import '../screens/laundry/laundry_receipt_screen.dart';
-import '../screens/pos/checkout_screen.dart';
 import '../screens/pos/pos_screen.dart';
 import '../screens/pos/receipt_screen.dart';
 import '../screens/parties/parties_screen.dart';
@@ -167,7 +166,6 @@ class AppRouter {
           // wrong. Pushed sub-screens keep their animation as usual.
           pageBuilder: (_, _) => const NoTransitionPage(child: PosScreen()),
         ),
-        GoRoute(path: '/checkout', builder: (_, _) => const CheckoutScreen()),
         GoRoute(path: '/receipt', builder: (_, _) => const ReceiptScreen()),
         GoRoute(
           path: '/laundry/receipt',

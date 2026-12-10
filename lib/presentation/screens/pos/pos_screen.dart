@@ -403,38 +403,36 @@ class _PosScreenState extends State<PosScreen> {
     final isMobile = MediaQuery.sizeOf(context).width < 720;
 
     final actions = <Widget>[
+      // Scanning belongs beside search, where the cashier is already looking,
+      // not floating over the Checkout button.
+      if (!isMobile)
         IconButton(
-          icon: const Icon(Icons.tv_outlined),
-          tooltip: 'Customer Display',
-          onPressed: () {
-            final cartBloc = context.read<CartBloc>();
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                fullscreenDialog: true,
-                builder: (_) => BlocProvider<CartBloc>.value(
-                  value: cartBloc,
-                  child: const CustomerDisplayScreen(),
-                ),
+          icon: const Icon(Icons.qr_code_scanner),
+          tooltip: Platform.isMacOS ? 'Enter barcode' : 'Scan barcode',
+          onPressed: _openScanner,
+        ),
+      IconButton(
+        icon: const Icon(Icons.tv_outlined),
+        tooltip: 'Customer Display',
+        onPressed: () {
+          final cartBloc = context.read<CartBloc>();
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              fullscreenDialog: true,
+              builder: (_) => BlocProvider<CartBloc>.value(
+                value: cartBloc,
+                child: const CustomerDisplayScreen(),
               ),
-            );
-          },
-        ),
-        IconButton(
-          icon: const Icon(Icons.settings_outlined),
-          tooltip: 'Profile',
-          onPressed: () => context.push('/profile'),
-        ),
-    ];
-
-    final fab = isMobile
-        ? null
-        : FloatingActionButton(
-            onPressed: _openScanner,
-            tooltip: Platform.isMacOS
-                ? 'Enter Barcode (manual)'
-                : 'Scan Barcode',
-            child: const Icon(Icons.qr_code_scanner),
+            ),
           );
+        },
+      ),
+      IconButton(
+        icon: const Icon(Icons.settings_outlined),
+        tooltip: 'Profile',
+        onPressed: () => context.push('/profile'),
+      ),
+    ];
 
     final body = MultiBlocListener(
       listeners: [
@@ -519,7 +517,6 @@ class _PosScreenState extends State<PosScreen> {
             titleWidget: const BrandWordmark(height: 30),
             showBack: false,
             actions: actions,
-            floatingActionButton: fab,
             padBody: false,
             body: body,
           ),
@@ -548,7 +545,10 @@ class _PosScreenState extends State<PosScreen> {
                         ProductSearchChanged(v),
                       ),
                       trailing: IconButton(
-                        icon: Icon(Icons.qr_code_scanner_rounded, color: theme.colorScheme.primary),
+                        icon: Icon(
+                          Icons.qr_code_scanner_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
                         tooltip: 'Scan barcode',
                         onPressed: _openScanner,
                       ),
@@ -605,9 +605,8 @@ class _PosScreenState extends State<PosScreen> {
         if (state.status == ProductStatus.error) {
           return ErrorView(
             message: state.errorMessage ?? 'Failed to load products',
-            onRetry: () => context.read<ProductBloc>().add(
-              const ProductLoadRequested(),
-            ),
+            onRetry: () =>
+                context.read<ProductBloc>().add(const ProductLoadRequested()),
           );
         }
         if (state.products.isEmpty) {
@@ -625,7 +624,9 @@ class _PosScreenState extends State<PosScreen> {
             final tracked = <String>{};
             for (final l in cart.lines) {
               qty[l.product.id] = (qty[l.product.id] ?? 0) + l.quantity;
-              if (l.serialNumber != null || l.lotNumber != null || l.product.variantId != null) {
+              if (l.serialNumber != null ||
+                  l.lotNumber != null ||
+                  l.product.variantId != null) {
                 tracked.add(l.product.id);
               }
             }
@@ -646,7 +647,9 @@ class _PosScreenState extends State<PosScreen> {
                   quantity: q,
                   onAdd: () => _addProductToCart(context, p),
                   onRemove: q > 0 && !tracked.contains(p.id)
-                      ? () => context.read<CartBloc>().add(CartItemQtyChanged(p.id, q - 1))
+                      ? () => context.read<CartBloc>().add(
+                          CartItemQtyChanged(p.id, q - 1),
+                        )
                       : null,
                 );
               },
@@ -694,7 +697,8 @@ class _PosScreenState extends State<PosScreen> {
                         ),
                         MoneyText(
                           cart.total,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
                                 color: cs.primary,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -705,7 +709,9 @@ class _PosScreenState extends State<PosScreen> {
                 ),
                 FilledButton(
                   key: const ValueKey('cart-next'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(110, 46)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(110, 46),
+                  ),
                   onPressed: _handleCheckout,
                   child: Text(context.tr('common.continue')),
                 ),
@@ -731,9 +737,13 @@ class _PosScreenState extends State<PosScreen> {
         return PillChips<Category?>(
           padding: EdgeInsets.symmetric(horizontal: AppPage.gutterOf(context)),
           items: all,
-          selected: all.firstWhere((c) => c?.id == data.selectedId, orElse: () => null),
+          selected: all.firstWhere(
+            (c) => c?.id == data.selectedId,
+            orElse: () => null,
+          ),
           labelOf: (c) => c?.name ?? context.tr('common.all'),
-          onSelected: (c) => context.read<ProductBloc>().add(ProductCategoryChanged(c?.id)),
+          onSelected: (c) =>
+              context.read<ProductBloc>().add(ProductCategoryChanged(c?.id)),
         );
       },
     );
@@ -983,13 +993,17 @@ class _PosScreenState extends State<PosScreen> {
                                   vertical: 7,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.surfaceContainer,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainer,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Icon(
                                   Icons.back_hand_outlined,
                                   size: 15,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -1004,7 +1018,9 @@ class _PosScreenState extends State<PosScreen> {
                                   vertical: 7,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.errorContainer,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.errorContainer,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Icon(
@@ -1025,7 +1041,10 @@ class _PosScreenState extends State<PosScreen> {
                       child: _customerRow(context, cart),
                     ),
 
-                    Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+                    Divider(
+                      height: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
 
                     // ── Items ──
                     // In compact mode (mobile bottom sheet) the list sizes to its
@@ -1042,7 +1061,10 @@ class _PosScreenState extends State<PosScreen> {
                     ),
 
                     if (cart.isNotEmpty) ...[
-                      Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+                      Divider(
+                        height: 1,
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                       _totalsSection(cart),
                     ],
 
@@ -1056,7 +1078,9 @@ class _PosScreenState extends State<PosScreen> {
                           onPressed: cart.isEmpty ? null : _handleCheckout,
                           style: FilledButton.styleFrom(
                             backgroundColor: BrandColors.primary,
-                            disabledBackgroundColor: Theme.of(context).colorScheme.outline,
+                            disabledBackgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.outline,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -1197,7 +1221,10 @@ class _PosScreenState extends State<PosScreen> {
           ],
           Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+            child: Divider(
+              height: 1,
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1231,7 +1258,10 @@ class _PosScreenState extends State<PosScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: TextStyle(
+            fontSize: 13,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         MoneyText(
           amount,
@@ -1347,11 +1377,15 @@ class _CartSheetState extends State<_CartSheet> {
                       contentPadding: const EdgeInsets.symmetric(vertical: 0),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -1361,7 +1395,9 @@ class _CartSheetState extends State<_CartSheet> {
                         ),
                       ),
                       filled: true,
-                      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                      fillColor: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerLow,
                     ),
                     onChanged: (v) {
                       context.read<ProductBloc>().add(ProductSearchChanged(v));
@@ -1379,7 +1415,9 @@ class _CartSheetState extends State<_CartSheet> {
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                   ),
                   child: Icon(
                     Icons.qr_code_scanner,
@@ -1446,7 +1484,10 @@ class _CartSheetState extends State<_CartSheet> {
                   ],
                 ),
               ),
-              Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+              Divider(
+                height: 1,
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
               Expanded(child: widget.cartPane),
             ],
           );
@@ -1505,12 +1546,18 @@ class _CartSheetState extends State<_CartSheet> {
             children: [
               MoneyText(
                 p.sellingPrice,
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               if (p.stockLabel != null) ...[
                 Text(
                   '  ·  ',
-                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.outline),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                 ),
                 Icon(
                   Icons.inventory_2_outlined,

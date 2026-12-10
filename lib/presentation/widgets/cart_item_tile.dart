@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/utils/formatters.dart';
 
 import '../../core/theme/brand_colors.dart';
 import '../blocs/cart/cart_state.dart';
@@ -198,7 +199,8 @@ class _CartItemTileState extends State<CartItemTile> {
                     ),
                   ),
               ],
-              onChanged: (tier) => widget.onTierChanged!(tier == 'NORMAL' ? null : tier),
+              onChanged: (tier) =>
+                  widget.onTierChanged!(tier == 'NORMAL' ? null : tier),
             ),
           ],
 
@@ -215,7 +217,9 @@ class _CartItemTileState extends State<CartItemTile> {
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
                 ),
                 child: TextSelectionTheme(
                   data: TextSelectionThemeData(
@@ -301,7 +305,7 @@ class _CartItemTileState extends State<CartItemTile> {
                   child: Row(
                     children: [
                       Text(
-                        'TZS',
+                        Formatters.currencySymbol,
                         style: TextStyle(
                           fontSize: 11,
                           color: line.hasPriceOverride
@@ -348,7 +352,9 @@ class _CartItemTileState extends State<CartItemTile> {
                                     fontSize: 15,
                                     color: line.hasPriceOverride
                                         ? const Color(0xFF92400E)
-                                        : Theme.of(context).colorScheme.onSurface,
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                     fontWeight: FontWeight.w700,
                                   ),
                                   decoration: InputDecoration(
@@ -372,7 +378,9 @@ class _CartItemTileState extends State<CartItemTile> {
                                     hintText: _priceText(line.effectivePrice),
                                     hintStyle: TextStyle(
                                       fontSize: 15,
-                                      color: Theme.of(context).colorScheme.onSurface,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),

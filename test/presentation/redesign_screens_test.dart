@@ -181,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('To receive'), findsOneWidget);
       expect(find.text('To pay'), findsOneWidget);
-      expect(find.text('TZS 30,000.00'), findsOneWidget);
+      expect(find.text('TSh 30,000'), findsOneWidget);
 
       await tester.tap(find.text('Suppliers'));
       await tester.pumpAndSettle();
@@ -256,7 +256,7 @@ void main() {
       await tester.tap(find.text('Kilimo Ltd').last);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('transfer-limit')), findsOneWidget);
-      expect(find.textContaining('Up to TZS 30,000.00'), findsOneWidget);
+      expect(find.textContaining('Up to TSh 30,000'), findsOneWidget);
 
       await tester.enterText(find.byKey(const ValueKey('amount-field')), '30000');
       await tester.tap(find.byKey(const ValueKey('form-save')));

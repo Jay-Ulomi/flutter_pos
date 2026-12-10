@@ -108,7 +108,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(bloc.state.charges.single, const SaleCharge(name: 'Delivery', amount: 2500));
-    expect(find.text('TZS 2,500.00'), findsOneWidget);
+    expect(find.text('TSh 2,500'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Remove charge'));
     await tester.pump();

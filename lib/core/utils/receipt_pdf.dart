@@ -19,7 +19,7 @@ Future<Uint8List> buildReceiptPdf(
   String? cashierName,
   String? customerName,
   int? loyaltyPointsEarned,
-  String currencySymbol = 'TZS',
+  String currencySymbol = 'TSh',
   String? footerNote,
 }) async {
   final doc = pw.Document();

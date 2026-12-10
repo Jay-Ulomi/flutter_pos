@@ -48,12 +48,13 @@ void main() {
 
     test('pushes number and currency preferences into Formatters', () async {
       final cubit = AppSettingsCubit();
-      expect(Formatters.currency(1234567.5), 'TZS 1,234,567.50');
+      expect(Formatters.currency(1234567.5), 'TSh 1,234,568');
 
       await cubit.update(cubit.state.copyWith(
         numberStyle: NumberStyle.dotComma,
         currencySymbol: 'TSh',
         symbolAfterAmount: true,
+        showDecimals: true,
       ));
       expect(Formatters.currency(1234567.5), '1.234.567,50 TSh');
 
@@ -86,18 +87,18 @@ void main() {
           ]),
         ),
       ));
-      expect(find.text('TZS 2,500.00'), findsOneWidget);
+      expect(find.text('TSh 2,500'), findsOneWidget);
 
       await cubit.togglePrivacy();
       await tester.pump();
-      expect(find.text('TZS 2,500.00'), findsNothing);
-      expect(find.text('TZS ••••'), findsOneWidget);
-      expect(find.text('TZS 900.00'), findsOneWidget);
+      expect(find.text('TSh 2,500'), findsNothing);
+      expect(find.text('TSh ••••'), findsOneWidget);
+      expect(find.text('TSh 900'), findsOneWidget);
     });
 
     testWidgets('MoneyText works without an AppSettingsCubit above it', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: MoneyText(10)));
-      expect(find.text('TZS 10.00'), findsOneWidget);
+      expect(find.text('TSh 10'), findsOneWidget);
     });
   });
 

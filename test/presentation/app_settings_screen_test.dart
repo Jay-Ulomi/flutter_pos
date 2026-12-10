@@ -21,7 +21,7 @@ void main() {
     await pumpRoutes(tester, initial: '/s', settings: settings, routes: [
       GoRoute(path: '/s', builder: (_, _) => const AppSettingsScreen()),
     ]);
-    expect(find.text('TZS 1,234,567.50'), findsOneWidget);
+    expect(find.text('TSh 1,234,568'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Number format'));
     await tester.pumpAndSettle();
@@ -30,7 +30,7 @@ void main() {
     await tester.tap(find.text('1.234.567,89').last);
     await tester.pumpAndSettle();
     expect(settings.state.numberStyle, NumberStyle.dotComma);
-    expect(find.text('TZS 1.234.567,50'), findsOneWidget);
+    expect(find.text('TSh 1.234.568'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const ValueKey('set-privacy')));
     await tester.pumpAndSettle();

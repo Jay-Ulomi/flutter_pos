@@ -24,7 +24,7 @@ class AppConstants {
 
   // Defaults
   static const String defaultCurrency = 'TZS';
-  static const String defaultCurrencySymbol = 'TZS';
+  static const String defaultCurrencySymbol = 'TSh';
 
   // Pagination
   static const int defaultPageSize = 50;

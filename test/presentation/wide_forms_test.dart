@@ -126,7 +126,7 @@ void main() {
     // Stepping an item updates the refund in the summary column.
     await tester.tap(find.byTooltip('Increase').first);
     await tester.pump();
-    expect(find.text('TZS 7,500.00'), findsWidgets);
+    expect(find.text('TSh 7,500'), findsWidgets);
   });
 
   testWidgets('returns: stacked on phones', (tester) async {

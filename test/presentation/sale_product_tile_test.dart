@@ -16,7 +16,7 @@ void main() {
     var added = 0;
     await pump(tester, SaleProductTile(product: fries, quantity: 0, onAdd: () => added++));
     expect(find.text('F'), findsOneWidget);
-    expect(find.text('TZS 12,500.00'), findsOneWidget);
+    expect(find.text('TSh 12,500'), findsOneWidget);
     expect(find.bySemanticsLabel('Remove one Fish and Chips'), findsNothing);
     await tester.tap(find.bySemanticsLabel('Add Fish and Chips'));
     expect(added, 1);

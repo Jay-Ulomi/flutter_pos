@@ -5,13 +5,13 @@ import '../settings/app_settings.dart';
 class Formatters {
   Formatters._();
 
-  static NumberFormat _currencyFormat = NumberFormat('#,##0.00');
+  static NumberFormat _currencyFormat = NumberFormat('#,##0');
   static final _quantityFormat = NumberFormat('#,##0.###');
   static DateFormat _dateFormat = DateFormat('dd/MM/yyyy');
   static DateFormat _dateTimeFormat = DateFormat('dd/MM/yyyy HH:mm');
   static DateFormat _timeFormat = DateFormat('HH:mm');
   static NumberStyle _numberStyle = NumberStyle.commaDot;
-  static String _symbol = 'TZS';
+  static String _symbol = 'TSh';
   static bool _symbolAfter = false;
 
   /// Applies the App Settings display preferences (number style, currency
