@@ -104,6 +104,14 @@ jobs:
         run: |
           APP_PATH="build/macos/Build/Products/Release/flutter_pos.app"
 
+          # Notarization needs credentials the signing certificate does not carry. Without
+          # them, ship the signed build and say so, rather than failing the job and leaving
+          # everyone on the last release — which is the worse outcome of the two.
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_PASSWORD" ]; then
+            echo "::warning::APPLE_ID or APPLE_APP_PASSWORD is unset, so this build is signed but not notarized. macOS will warn on first open until both are set."
+            exit 0
+          fi
+
           # Signing with a Developer ID has not been enough on its own since macOS 10.15:
           # Gatekeeper also wants Apple's notarization ticket. Notarization costs nothing
           # beyond the developer account the signing certificate already comes from.
