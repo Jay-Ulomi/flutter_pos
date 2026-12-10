@@ -115,7 +115,7 @@ void main() {
     expect(p.retryCount, 0);
   });
 
-  test('a sale the server rejects is marked failed with the reason and a retry count', () async {
+  test('a sale the server refuses keeps its reason and stops being sent', () async {
     await queue('L1', clientId: 'good');
     await queue('L2', clientId: 'bad');
     remote.behaviour = (sales) => const SyncPushResult(
@@ -125,11 +125,17 @@ void main() {
 
     await repo.pushPendingSales();
 
-    final left = await saleLocal.getPendingSales();
-    expect(left.single.localId, 'L2');
-    expect(left.single.status, SyncItemStatus.failed);
-    expect(left.single.errorMessage, 'Insufficient stock');
-    expect(left.single.retryCount, 1);
+    // Not in the send queue: the server read this sale and refused it, and the
+    // same payload gets the same answer. It used to stay queued as `failed`,
+    // which is how tills ended up resending the same sale hundreds of times.
+    expect(await saleLocal.getPendingSales(), isEmpty);
+
+    // Still on the device, with the reason, waiting for a person.
+    final kept = (await db.getAllSalesRows()).single;
+    expect(kept.localId, 'L2');
+    expect(kept.status, 'rejected');
+    expect(kept.errorMessage, 'Insufficient stock');
+    expect(kept.retryCount, 1);
   });
 
   test('a sale the server does not mention is not left stuck in syncing', () async {

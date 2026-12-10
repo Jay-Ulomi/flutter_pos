@@ -30,6 +30,9 @@ abstract class SyncRepository {
   /// Discards all queued sales stuck in the `failed` state. Returns how many
   /// were removed. Used to clear sales that can never succeed (e.g. rejected by
   /// the server) so they stop blocking the queue.
+  /// Sales the server refused outright, which are no longer being sent.
+  Future<int> getRejectedSaleCount();
+
   Future<int> clearFailedSales();
 
   /// Re-queues sales left in the `syncing` state after an app-kill mid-push so

@@ -60,12 +60,13 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Clear failed sales?'),
+        title: const Text('Discard refused sales?'),
         content: const Text(
-          'This permanently discards queued sales that the server keeps '
-          'rejecting (they will never sync). The completed sale is not on the '
-          'server, so this cannot be undone. Only do this for sales you know '
-          'are bad or duplicated.',
+          'These sales never reached the server and never will, so discarding '
+          'them removes the only record of them. This cannot be undone. If any '
+          'of them was a real sale, ring it up again first — it is money that '
+          'is otherwise missing from the books.\n\nSales that are still being '
+          'retried are not touched.',
         ),
         actions: [
           TextButton(
@@ -74,7 +75,7 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Clear'),
+            child: const Text('Discard'),
           ),
         ],
       ),
@@ -186,7 +187,7 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Sales Queue',
+                        'Sales queue',
                         style: theme.textTheme.titleSmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -202,12 +203,35 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
                           ),
                           _statTile(
                             context,
-                            state.status.failedSalesCount,
-                            'Failed',
+                            state.status.failedSalesCount -
+                                state.status.rejectedSalesCount,
+                            'Retrying',
+                            colors.error,
+                          ),
+                          _statTile(
+                            context,
+                            state.status.rejectedSalesCount,
+                            'Refused',
                             colors.error,
                           ),
                         ],
                       ),
+                      // A refused sale is not a sale that failed to send. The
+                      // server read it and said no, so it is not being sent
+                      // again and will sit here until someone decides.
+                      if (state.status.rejectedSalesCount > 0) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          'The server refused these and will refuse them '
+                          'again, so they are no longer being sent. Usually '
+                          'the till had no open session, or the session '
+                          'belonged to another branch. Re-ring the ones that '
+                          'were real sales, then clear them below.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -386,13 +410,13 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
               ),
               // Clearing stuck (permanently-rejected) sales — only shown
               // when there is something to clear.
-              if (state.status.failedSalesCount > 0) ...[
+              if (state.status.rejectedSalesCount > 0) ...[
                 const SizedBox(height: 12),
                 _actionButton(
                   icon: Icons.delete_sweep_outlined,
                   label:
-                      'Clear ${state.status.failedSalesCount} Failed Sale'
-                      '${state.status.failedSalesCount == 1 ? '' : 's'}',
+                      'Discard ${state.status.rejectedSalesCount} refused sale'
+                      '${state.status.rejectedSalesCount == 1 ? '' : 's'}',
                   onPressed: syncing
                       ? null
                       : () => _confirmClearFailed(context),

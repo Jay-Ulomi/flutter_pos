@@ -127,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -146,6 +146,18 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.addColumn(cachedProducts, cachedProducts.taxable);
         await m.addColumn(cachedProducts, cachedProducts.tierPricesJson);
+      }
+      if (from < 5) {
+        // Rows that have been refused the same way dozens of times are not
+        // waiting on a network — they were read and refused, and the retry was
+        // simply never going to stop. Tills in the field have rows sitting at
+        // 300-odd attempts across eight months. Twenty is far beyond any
+        // transient failure, so those stop being sent and start waiting for a
+        // person. Nothing is deleted.
+        await m.database.customStatement(
+          "UPDATE pending_sales SET status = 'rejected' "
+          "WHERE status = 'failed' AND retry_count >= 20",
+        );
       }
     },
   );
@@ -274,11 +286,28 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // Pending Sales
+  /// Everything still worth sending. A rejected row is not: the server has read
+  /// it and refused it, and the same payload gets the same answer.
   Future<List<PendingSale>> getPendingSales() {
     return (select(pendingSales)
           ..where((s) => s.status.isIn(['pending', 'failed']))
           ..orderBy([(s) => OrderingTerm.asc(s.createdAt)]))
         .get();
+  }
+
+  Future<List<PendingSale>> getRejectedSales() {
+    return (select(pendingSales)
+          ..where((s) => s.status.equals('rejected'))
+          ..orderBy([(s) => OrderingTerm.desc(s.createdAt)]))
+        .get();
+  }
+
+  Future<int> getRejectedSaleCount() async {
+    final count = countAll();
+    final query = selectOnly(pendingSales)
+      ..where(pendingSales.status.equals('rejected'))
+      ..addColumns([count]);
+    return (await query.getSingle()).read(count) ?? 0;
   }
 
   Future<List<PendingSale>> getAllSalesRows() {
@@ -296,10 +325,12 @@ class AppDatabase extends _$AppDatabase {
     return result.read(count) ?? 0;
   }
 
+  /// Sales that need someone to look: the ones that keep missing, and the ones
+  /// the server has refused outright.
   Future<int> getFailedSaleCount() async {
     final count = countAll();
     final query = selectOnly(pendingSales)
-      ..where(pendingSales.status.equals('failed'))
+      ..where(pendingSales.status.isIn(['failed', 'rejected']))
       ..addColumns([count]);
     final result = await query.getSingle();
     return result.read(count) ?? 0;
@@ -323,10 +354,14 @@ class AppDatabase extends _$AppDatabase {
     return result.read(count) ?? 0;
   }
 
-  /// Removes all queued sales stuck in the `failed` state. Returns the number
-  /// of rows deleted.
+  /// Removes the queued sales the server has refused outright. Returns the
+  /// number of rows deleted.
+  ///
+  /// Deliberately not the `failed` ones: those never reached the server — no
+  /// network, a 5xx, no answer — and the next sync may well land them. Deleting
+  /// one of those would throw away a sale that was really rung up.
   Future<int> deleteFailedSales() {
-    return (delete(pendingSales)..where((s) => s.status.equals('failed'))).go();
+    return (delete(pendingSales)..where((s) => s.status.equals('rejected'))).go();
   }
 
   Future<void> insertPendingSale(PendingSalesCompanion sale) {

@@ -3,7 +3,14 @@ import 'customer_models.dart';
 import 'product_models.dart';
 import 'sale_models.dart';
 
-enum SyncItemStatus { pending, syncing, synced, failed }
+/// Where a queued row stands with the server.
+///
+/// [failed] means the attempt did not land — no network, a 5xx, no answer — so
+/// it is tried again. [rejected] means the server read it and said no for a
+/// business reason: a missing session, a session belonging to another branch.
+/// Sending that payload again cannot change the answer, so it is not sent
+/// again; it waits for a person to decide.
+enum SyncItemStatus { pending, syncing, synced, failed, rejected }
 
 enum LaundrySyncActionType { createOrder, updateStatus, recordPayment }
 
@@ -137,6 +144,10 @@ class SyncStatus extends Equatable {
   final int failedCount;
   final int pendingSalesCount;
   final int failedSalesCount;
+
+  /// Of the failed ones, how many the server refused outright. These are not
+  /// being retried; they are waiting for someone to decide.
+  final int rejectedSalesCount;
   final int pendingLaundryCount;
   final int failedLaundryCount;
   final bool isOnline;
@@ -150,6 +161,7 @@ class SyncStatus extends Equatable {
     this.failedCount = 0,
     this.pendingSalesCount = 0,
     this.failedSalesCount = 0,
+    this.rejectedSalesCount = 0,
     this.pendingLaundryCount = 0,
     this.failedLaundryCount = 0,
     this.isOnline = true,
@@ -167,6 +179,7 @@ class SyncStatus extends Equatable {
     int? failedCount,
     int? pendingSalesCount,
     int? failedSalesCount,
+    int? rejectedSalesCount,
     int? pendingLaundryCount,
     int? failedLaundryCount,
     bool? isOnline,
@@ -180,6 +193,7 @@ class SyncStatus extends Equatable {
       failedCount: failedCount ?? this.failedCount,
       pendingSalesCount: pendingSalesCount ?? this.pendingSalesCount,
       failedSalesCount: failedSalesCount ?? this.failedSalesCount,
+      rejectedSalesCount: rejectedSalesCount ?? this.rejectedSalesCount,
       pendingLaundryCount: pendingLaundryCount ?? this.pendingLaundryCount,
       failedLaundryCount: failedLaundryCount ?? this.failedLaundryCount,
       isOnline: isOnline ?? this.isOnline,
@@ -196,6 +210,7 @@ class SyncStatus extends Equatable {
     failedCount,
     pendingSalesCount,
     failedSalesCount,
+    rejectedSalesCount,
     pendingLaundryCount,
     failedLaundryCount,
     isOnline,

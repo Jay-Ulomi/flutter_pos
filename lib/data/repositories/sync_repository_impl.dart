@@ -193,13 +193,17 @@ class SyncRepositoryImpl implements SyncRepository {
           unresolvedLocalIds.remove(localId);
         }
       }
-      // Rejected -> mark failed with error
+      // Rejected -> the server read this sale and refused it for a business
+      // reason. Sending the same payload again gets the same answer, so it
+      // stops going out and waits for a person to decide. It was marked
+      // `failed` before, which the queue kept picking up: rows in the field
+      // have been resent three hundred times over eight months.
       for (final rejected in result.rejected) {
         final ids = localIdsByClientId[rejected.clientId] ?? const <String>[];
         for (final localId in ids) {
           await _saleLocal.updateSaleStatus(
             localId,
-            SyncItemStatus.failed,
+            SyncItemStatus.rejected,
             rejected.error,
           );
           await _saleLocal.incrementRetryCount(localId);
@@ -349,6 +353,11 @@ class SyncRepositoryImpl implements SyncRepository {
   @override
   Future<int> getRetriablePendingSaleCount() {
     return _saleLocal.getRetriablePendingSaleCount();
+  }
+
+  @override
+  Future<int> getRejectedSaleCount() {
+    return _db.getRejectedSaleCount();
   }
 
   @override

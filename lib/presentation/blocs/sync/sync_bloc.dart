@@ -73,6 +73,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncBlocState> {
   Future<void> _refreshStatusSnapshot(Emitter<SyncBlocState> emit) async {
     final pendingSales = await _syncRepository.getPendingSaleCount();
     final failedSales = await _syncRepository.getFailedSaleCount();
+    final rejectedSales = await _syncRepository.getRejectedSaleCount();
     final pendingLaundry = await _syncRepository.getPendingLaundryActionCount();
     final failedLaundry = await _syncRepository.getFailedLaundryActionCount();
     final last = await _syncRepository.getLastSyncedAt();
@@ -83,6 +84,7 @@ class SyncBloc extends Bloc<SyncEvent, SyncBlocState> {
           failedCount: failedSales + failedLaundry,
           pendingSalesCount: pendingSales,
           failedSalesCount: failedSales,
+          rejectedSalesCount: rejectedSales,
           pendingLaundryCount: pendingLaundry,
           failedLaundryCount: failedLaundry,
           isOnline: _networkInfo.isConnected,
