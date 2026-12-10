@@ -39,6 +39,23 @@ class SaleRemoteDataSource {
     }
   }
 
+  /// One sale, with its lines, from the server.
+  ///
+  /// The detail screen used to read whatever happened to be in memory, so a sale
+  /// the server knows perfectly well read as "Sale not found" whenever that list
+  /// had not been loaded, had moved on, or did not reach back far enough.
+  Future<Sale> getSaleById(String id) async {
+    try {
+      final response = await _apiClient.dio.get('${ApiConstants.sales}/$id');
+      return Sale.fromJson(response.data);
+    } on DioException catch (e) {
+      throw ServerException(
+        message: e.response?.data?['message'] ?? 'Sale not found',
+        statusCode: e.response?.statusCode,
+      );
+    }
+  }
+
   Future<Sale> getSaleByNumber(String saleNumber) async {
     try {
       final response = await _apiClient.dio.get(

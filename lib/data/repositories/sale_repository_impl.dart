@@ -69,6 +69,11 @@ class SaleRepositoryImpl implements SaleRepository {
   }
 
   @override
+  Future<Sale> getSaleById(String id) async {
+    return _remote.getSaleById(id);
+  }
+
+  @override
   Future<Sale> getSaleByNumber(String saleNumber) async {
     return _remote.getSaleByNumber(saleNumber);
   }

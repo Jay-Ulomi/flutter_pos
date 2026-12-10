@@ -9,6 +9,8 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/utils/receipt_pdf.dart';
 import '../../../data/models/business_models.dart';
 import '../../../data/models/sale_models.dart';
+import '../../../di/injection.dart';
+import '../../../domain/repositories/sale_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/business/business_bloc.dart';
 import '../../blocs/sale/sale_bloc.dart';
@@ -16,6 +18,8 @@ import '../../blocs/sale/sale_state.dart';
 import '../../widgets/aduinola/app_page.dart';
 import '../../widgets/aduinola/ui.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/error_view.dart';
+import '../../widgets/loading_indicator.dart';
 import '../../widgets/money_text.dart';
 
 /// "PARTIALLY_PAID" -> "Partially paid".
@@ -35,7 +39,48 @@ class SaleDetailScreen extends StatefulWidget {
 class _SaleDetailScreenState extends State<SaleDetailScreen> {
   bool _busy = false;
 
+  /// The sale as the server gave it, when memory could not answer.
+  Sale? _fetched;
+  bool _loading = false;
+  String? _loadError;
+
   String? get saleId => widget.saleId;
+
+  @override
+  void initState() {
+    super.initState();
+    // Ask the server on the way in unless the sale is already here in full. The
+    // screen used to depend entirely on a list loaded by another screen, which is
+    // why a sale that plainly exists could report itself missing.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final inMemory = _find(context.read<SaleBloc>().state);
+      if (inMemory == null || inMemory.items.isEmpty) _load();
+    });
+  }
+
+  Future<void> _load() async {
+    final id = saleId;
+    if (id == null || _loading) return;
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final sale = await sl<SaleRepository>().getSaleById(id);
+      if (!mounted) return;
+      setState(() {
+        _fetched = sale;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
 
   Future<Uint8List> _buildPdfBytes(Sale sale) async {
     final businessState = context.read<BusinessBloc>().state;
@@ -107,15 +152,20 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     }
   }
 
+  /// The sale this screen was opened for, and only that one.
+  ///
+  /// This used to fall back to `state.lastSale` when the id matched nothing,
+  /// which could draw another sale's lines under this sale's header — a worse
+  /// outcome than saying nothing, on a screen people reprint receipts from.
   Sale? _find(SaleState state) {
-    Sale? matched;
+    final id = saleId;
+    if (id == null) return null;
     for (final s in state.recent) {
-      if (s.id == saleId || s.saleNumber == saleId) {
-        matched = s;
-        break;
-      }
+      if (s.id == id || s.saleNumber == id) return s;
     }
-    return matched ?? state.lastSale;
+    final last = state.lastSale;
+    if (last != null && (last.id == id || last.saleNumber == id)) return last;
+    return null;
   }
 
   @override
@@ -125,8 +175,21 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
       padBody: false,
       body: BlocBuilder<SaleBloc, SaleState>(
         builder: (context, state) {
-          final sale = _find(state);
+          final inMemory = _find(state);
+          final sale = (inMemory != null && inMemory.items.isNotEmpty)
+              ? inMemory
+              : (_fetched ?? inMemory);
+
           if (sale == null || sale.items.isEmpty) {
+            if (_loading) return const LoadingIndicator();
+            if (_loadError != null) {
+              return ErrorView(
+                icon: Icons.receipt_long_outlined,
+                message: 'Could not open this sale. $_loadError',
+                onRetry: _load,
+              );
+            }
+            // Only now is it actually missing: the server was asked and had none.
             return const EmptyState(
               title: 'Sale not found',
               icon: Icons.receipt_long_outlined,
@@ -159,7 +222,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                           ],
                         ),
                       ),
-                      StatusPill(_humanizeStatus(sale.status), tone: StatusPill.toneFor(sale.status)),
+                      StatusPill(
+                        _humanizeStatus(sale.status),
+                        tone: StatusPill.toneFor(sale.status),
+                      ),
                     ],
                   ),
                 ),

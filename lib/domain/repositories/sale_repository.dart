@@ -3,6 +3,7 @@ import '../../data/models/sync_models.dart';
 
 abstract class SaleRepository {
   Future<Sale> completeSale(Sale sale);
+  Future<Sale> getSaleById(String id);
   Future<Sale> getSaleByNumber(String saleNumber);
   Future<Sale> processReturn({
     required String saleId,
