@@ -37,13 +37,15 @@ class SaleProductTile extends StatelessWidget {
     // mean something: the orange on low stock, the scrim on sold out, the
     // primary border on what is already in the cart. The tile is quiet now, so
     // those read at a glance across a full screen of goods.
+    final hasPhoto = product.imageUrl != null && product.imageUrl!.isNotEmpty;
+
     Widget placeholder() => Container(
-          color: cs.surfaceContainerHighest,
+          color: cs.surfaceContainerHigh,
           alignment: Alignment.center,
           child: Text(
             product.name.isEmpty ? '?' : product.name.characters.first.toUpperCase(),
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: cs.onSurfaceVariant,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: cs.onSurfaceVariant.withValues(alpha: 0.7),
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -65,6 +67,7 @@ class SaleProductTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
+                flex: hasPhoto ? 5 : 2,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
@@ -115,7 +118,7 @@ class SaleProductTile extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 product.name,
-                maxLines: 1,
+                maxLines: hasPhoto ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall,
               ),
