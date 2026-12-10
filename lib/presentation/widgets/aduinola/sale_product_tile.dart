@@ -40,22 +40,27 @@ class SaleProductTile extends StatelessWidget {
     final hasPhoto = product.imageUrl != null && product.imageUrl!.isNotEmpty;
 
     Widget placeholder() => Container(
-          color: cs.surfaceContainerHigh,
-          alignment: Alignment.center,
-          child: Text(
-            product.name.isEmpty ? '?' : product.name.characters.first.toUpperCase(),
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: cs.onSurfaceVariant.withValues(alpha: 0.7),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        );
+      color: cs.surfaceContainerHigh,
+      alignment: Alignment.center,
+      child: Text(
+        product.name.isEmpty
+            ? '?'
+            : product.name.characters.first.toUpperCase(),
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
 
     return Material(
       color: cs.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: inCart ? cs.primary : cs.outlineVariant, width: inCart ? 1.6 : 1),
+        side: BorderSide(
+          color: inCart ? cs.primary : cs.outlineVariant,
+          width: inCart ? 1.6 : 1,
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -66,8 +71,8 @@ class SaleProductTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                flex: hasPhoto ? 5 : 2,
+              _ImageArea(
+                hasPhoto: hasPhoto,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
@@ -84,21 +89,35 @@ class SaleProductTile extends StatelessWidget {
                         Container(
                           color: Colors.black.withValues(alpha: 0.4),
                           alignment: Alignment.center,
-                          child: const Text('Out of stock',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          child: const Text(
+                            'Out of stock',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         )
                       else if (product.isLowStock)
                         Positioned(
                           left: 6,
                           top: 6,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: BrandColors.lowStock,
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: const Text('Low',
-                                style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                            child: const Text(
+                              'Low',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                       if (inCart)
@@ -108,7 +127,11 @@ class SaleProductTile extends StatelessWidget {
                           child: CircleAvatar(
                             radius: 11,
                             backgroundColor: cs.primary,
-                            child: Icon(Icons.check_rounded, size: 14, color: cs.onPrimary),
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: 14,
+                              color: cs.onPrimary,
+                            ),
                           ),
                         ),
                     ],
@@ -122,6 +145,7 @@ class SaleProductTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall,
               ),
+              if (!hasPhoto) const Spacer(),
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -132,17 +156,25 @@ class SaleProductTile extends StatelessWidget {
                       child: MoneyText(
                         product.sellingPrice,
                         sensitive: false,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
                   if (inCart && onRemove != null) ...[
-                    _StepButton(icon: Icons.remove_rounded, onTap: onRemove!, filled: false,
-                        semantics: 'Remove one ${product.name}'),
+                    _StepButton(
+                      icon: Icons.remove_rounded,
+                      onTap: onRemove!,
+                      filled: false,
+                      semantics: 'Remove one ${product.name}',
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Text(
-                        quantity == quantity.roundToDouble() ? '${quantity.toInt()}' : quantity.toStringAsFixed(1),
+                        quantity == quantity.roundToDouble()
+                            ? '${quantity.toInt()}'
+                            : quantity.toStringAsFixed(1),
                         key: ValueKey('qty-${product.id}'),
                         style: theme.textTheme.labelLarge,
                       ),
@@ -165,7 +197,12 @@ class SaleProductTile extends StatelessWidget {
 }
 
 class _StepButton extends StatelessWidget {
-  const _StepButton({required this.icon, required this.onTap, required this.filled, required this.semantics});
+  const _StepButton({
+    required this.icon,
+    required this.onTap,
+    required this.filled,
+    required this.semantics,
+  });
   final IconData icon;
   final VoidCallback? onTap;
   final bool filled;
@@ -186,10 +223,29 @@ class _StepButton extends StatelessWidget {
           child: SizedBox(
             width: 26,
             height: 26,
-            child: Icon(icon, size: 16, color: filled ? cs.onPrimary : cs.onSurface),
+            child: Icon(
+              icon,
+              size: 16,
+              color: filled ? cs.onPrimary : cs.onSurface,
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// The top of a product tile: a photograph fills what is left of the tile, a
+/// placeholder takes a band and gives the rest to the words.
+class _ImageArea extends StatelessWidget {
+  const _ImageArea({required this.hasPhoto, required this.child});
+
+  final bool hasPhoto;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hasPhoto) return Expanded(child: child);
+    return SizedBox(height: 64, child: child);
   }
 }

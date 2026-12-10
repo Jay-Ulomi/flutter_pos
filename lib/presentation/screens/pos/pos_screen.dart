@@ -630,13 +630,21 @@ class _PosScreenState extends State<PosScreen> {
                 tracked.add(l.product.id);
               }
             }
+            // A cell tall enough for a photograph is mostly empty when none of
+            // the goods have one, which is the usual case in a shop that has
+            // not photographed its stock. Then the tiles get shorter instead,
+            // and a screen holds more of the catalogue — which is what a till
+            // actually wants.
+            final anyPhoto = state.products.any(
+              (p) => p.imageUrl != null && p.imageUrl!.isNotEmpty,
+            );
             return GridView.builder(
               padding: AppPage.insets(context, top: 4, bottom: bottomPadding),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 210,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: 0.78,
+                childAspectRatio: anyPhoto ? 0.78 : 1.45,
               ),
               itemCount: state.products.length,
               itemBuilder: (_, i) {
