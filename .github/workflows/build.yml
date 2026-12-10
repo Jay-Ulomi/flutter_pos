@@ -23,7 +23,27 @@ jobs:
           cache: true
 
       - name: Write .env
-        run: echo "API_BASE_URL=${{ secrets.API_BASE_URL }}" > .env
+        shell: bash
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          BUSINESS_ADMIN_URL: ${{ secrets.BUSINESS_ADMIN_URL }}
+        run: |
+          # An unset secret used to expand to nothing, so the build happily produced a
+          # release whose only screen reads "Missing API_BASE_URL". Fail here instead:
+          # a build that cannot reach a server is not worth publishing.
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::API_BASE_URL is empty. Add it to the repository secrets; a release build has no fallback address." >&2
+            exit 1
+          fi
+          echo "API_BASE_URL=$API_BASE_URL" > .env
+          # Reading the billing link throws the same way when this one is missing, so it
+          # is written when present and reported when not.
+          if [ -n "$BUSINESS_ADMIN_URL" ]; then
+            echo "BUSINESS_ADMIN_URL=$BUSINESS_ADMIN_URL" >> .env
+          else
+            echo "::warning::BUSINESS_ADMIN_URL is unset. Opening billing from the app will fail in a release build."
+          fi
+          cut -d= -f1 .env   # keys only, never the values
 
       - name: Install dependencies
         run: flutter pub get
@@ -135,7 +155,27 @@ jobs:
           cache: true
 
       - name: Write .env
-        run: echo "API_BASE_URL=${{ secrets.API_BASE_URL }}" > .env
+        shell: bash
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          BUSINESS_ADMIN_URL: ${{ secrets.BUSINESS_ADMIN_URL }}
+        run: |
+          # An unset secret used to expand to nothing, so the build happily produced a
+          # release whose only screen reads "Missing API_BASE_URL". Fail here instead:
+          # a build that cannot reach a server is not worth publishing.
+          if [ -z "$API_BASE_URL" ]; then
+            echo "::error::API_BASE_URL is empty. Add it to the repository secrets; a release build has no fallback address." >&2
+            exit 1
+          fi
+          echo "API_BASE_URL=$API_BASE_URL" > .env
+          # Reading the billing link throws the same way when this one is missing, so it
+          # is written when present and reported when not.
+          if [ -n "$BUSINESS_ADMIN_URL" ]; then
+            echo "BUSINESS_ADMIN_URL=$BUSINESS_ADMIN_URL" >> .env
+          else
+            echo "::warning::BUSINESS_ADMIN_URL is unset. Opening billing from the app will fail in a release build."
+          fi
+          cut -d= -f1 .env   # keys only, never the values
 
       - name: Install dependencies
         run: flutter pub get
