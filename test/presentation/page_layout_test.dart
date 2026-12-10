@@ -124,7 +124,7 @@ void main() {
         ),
       ]);
       await tester.pumpAndSettle();
-      return [tester.getRect(find.text('USER')), tester.getRect(find.text('SESSION'))];
+      return [tester.getRect(find.text('User')), tester.getRect(find.text('Session'))];
     }
 
     final wide = await layout(const Size(1400, 900));

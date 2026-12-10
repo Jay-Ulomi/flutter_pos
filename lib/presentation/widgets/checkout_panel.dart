@@ -2163,11 +2163,12 @@ class _CheckoutPanelState extends State<CheckoutPanel> {
 
   Widget _sectionLabel(String text) {
     return Text(
-      text.toUpperCase(),
+      text,
       style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.2,
+        // 11px tracked out in capitals was small and hard at once. Readability in
+        // small text comes from size, not from spacing the letters apart.
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );

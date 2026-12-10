@@ -121,21 +121,33 @@ class _PastDueBanner extends StatelessWidget {
       (b) => b.state.gracePeriodDaysRemaining,
     );
     final message = daysLeft != null
-        ? '⚠️  Subscription past due — $daysLeft day${daysLeft == 1 ? '' : 's'} left to restore access before service is suspended.'
-        : '⚠️  Subscription past due — contact your administrator to restore full access.';
+        ? 'Subscription past due — $daysLeft day${daysLeft == 1 ? '' : 's'} left to restore access before service is suspended.'
+        : 'Subscription past due — contact your administrator to restore full access.';
     return Container(
       width: double.infinity,
       // amber-700 for legible white-on-amber contrast (amber-500 failed WCAG).
       color: const Color(0xFFB45309),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(
-        message,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w500,
-        ),
-        textAlign: TextAlign.center,
+      // The warning was carried by an emoji, which draws differently on every
+      // machine and is read aloud as "warning sign" by a screen reader. It is an
+      // icon now, from the set the rest of the app uses.
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline_rounded, size: 16, color: Colors.white),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
       ),
     );
   }

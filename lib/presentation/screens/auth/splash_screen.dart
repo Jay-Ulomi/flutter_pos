@@ -30,21 +30,20 @@ class SplashScreen extends StatelessWidget {
             ),
             const SizedBox(height: 22),
             const Text(
-              'ADUINOLA',
+              'Aduinola',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 30,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 3,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.4,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'POINT OF SALE',
+              'Point of sale',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.75),
                 fontSize: 12,
-                letterSpacing: 2.5,
               ),
             ),
             const Spacer(flex: 3),

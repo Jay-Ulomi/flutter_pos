@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/brand_colors.dart';
 import '../../data/models/product_models.dart';
 import 'money_text.dart';
+import 'pressable.dart';
 
 class ProductCard extends StatelessWidget {
   final Product product;
@@ -17,102 +18,112 @@ class ProductCard extends StatelessWidget {
     final brand = theme.extension<BrandTheme>() ?? BrandTheme.light;
     final outOfStock = product.isOutOfStock;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: outOfStock ? null : onTap,
-        splashColor: cs.primary.withValues(alpha: 0.08),
-        highlightColor: cs.primary.withValues(alpha: 0.04),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ── Image / placeholder area ──
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Placeholder background — soft green tint
-                  Container(
-                    color: cs.primaryContainer,
-                    child: product.imageUrl != null
-                        ? Image.network(
-                            product.imageUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => _placeholder(cs),
-                          )
-                        : _placeholder(cs),
-                  ),
-                  // Out-of-stock overlay
-                  if (outOfStock)
-                    Container(color: Colors.black.withValues(alpha: 0.35)),
-                ],
-              ),
-            ),
-
-            // ── Info area ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: cs.onSurface,
-                      height: 1.3,
+    // The tile sinks under the thumb and ticks, because adding a line to a sale is
+    // money moving and the cashier is usually watching the customer, not the screen.
+    return Pressable(
+      enabled: !outOfStock && onTap != null,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: outOfStock || onTap == null
+              ? null
+              : () {
+                  Pressable.tick();
+                  onTap!.call();
+                },
+          splashColor: cs.primary.withValues(alpha: 0.08),
+          highlightColor: cs.primary.withValues(alpha: 0.04),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ── Image / placeholder area ──
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Placeholder background — soft green tint
+                    Container(
+                      color: cs.primaryContainer,
+                      child: product.imageUrl != null
+                          ? Image.network(
+                              product.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _placeholder(cs),
+                            )
+                          : _placeholder(cs),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: MoneyText(
-                          product.sellingPrice,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: cs.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    // Out-of-stock overlay
+                    if (outOfStock)
+                      Container(color: Colors.black.withValues(alpha: 0.35)),
+                  ],
+                ),
+              ),
+
+              // ── Info area ──
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface,
+                        height: 1.3,
                       ),
-                      if (product.isLowStock || outOfStock)
-                        _StockBadge(outOfStock: outOfStock),
-                    ],
-                  ),
-                  if (product.stockLabel != null) ...[
-                    const SizedBox(height: 3),
+                    ),
+                    const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 11,
-                          color: outOfStock ? cs.error : cs.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 3),
                         Expanded(
-                          child: Text(
-                            '${product.stockLabel!} in stock',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: outOfStock
-                                  ? cs.error
-                                  : product.isLowStock
-                                  ? brand.lowStock
-                                  : cs.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
+                          child: MoneyText(
+                            product.sellingPrice,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: cs.primary,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
+                        if (product.isLowStock || outOfStock)
+                          _StockBadge(outOfStock: outOfStock),
                       ],
                     ),
+                    if (product.stockLabel != null) ...[
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 11,
+                            color: outOfStock ? cs.error : cs.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              '${product.stockLabel!} in stock',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: outOfStock
+                                    ? cs.error
+                                    : product.isLowStock
+                                    ? brand.lowStock
+                                    : cs.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
