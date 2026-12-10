@@ -238,6 +238,41 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> clearCustomers() => delete(cachedCustomers).go();
 
+  /// Drop everything cached for one business and branch, keeping everything the
+  /// device still owes the server.
+  ///
+  /// None of the cached tables carry a business or branch, so after a context
+  /// switch the previous business's catalogue is what the till reads — and
+  /// offline, what it prices and sells against. Clearing on the switch is what
+  /// keeps one business's goods out of another's till.
+  ///
+  /// Pending sales and pending laundry actions are deliberately untouched: they
+  /// are money and work the server has not accepted yet, and they belong to the
+  /// context that created them. [pendingWorkCount] reports how much is waiting,
+  /// so the caller can say so rather than clear it.
+  Future<void> clearContextCache() async {
+    await transaction(() async {
+      await delete(cachedProducts).go();
+      await delete(cachedCategories).go();
+      await delete(cachedCustomers).go();
+      await delete(cachedSessions).go();
+      // Sync cursors describe the branch that was synced, so a stale cursor
+      // would make the next delta skip everything the new branch needs.
+      await delete(syncMeta).go();
+    });
+  }
+
+  /// Rows the device has not managed to send yet, across both queues.
+  Future<int> pendingWorkCount() async {
+    final sales = await getPendingSaleCount();
+    final laundry = await (selectOnly(pendingLaundryActions)
+          ..where(pendingLaundryActions.status.isIn(['pending', 'failed']))
+          ..addColumns([countAll()]))
+        .getSingle()
+        .then((row) => row.read(countAll()) ?? 0);
+    return sales + laundry;
+  }
+
   // Pending Sales
   Future<List<PendingSale>> getPendingSales() {
     return (select(pendingSales)

@@ -175,4 +175,16 @@ class HeldSalesCubit extends Cubit<List<HeldSale>> {
     emit(state.where((h) => h.id != id).toList());
     await _persist();
   }
+
+  /// Drop every held sale, for a switch to another business or branch.
+  ///
+  /// Held sales are one list under one key, with no business on them, so without
+  /// this a sale held at one shop reappears at another — with the first shop's
+  /// goods and prices in it, ready to be recalled and rung up.
+  Future<void> clearForContextChange() async {
+    if (state.isEmpty) return;
+    emit(const []);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key);
+  }
 }

@@ -18,6 +18,7 @@ import 'domain/repositories/product_repository.dart';
 import 'domain/repositories/sale_repository.dart';
 import 'domain/repositories/session_repository.dart';
 import 'domain/repositories/sync_repository.dart';
+import 'data/datasources/local/database.dart';
 import 'presentation/blocs/app_lock/app_lock_cubit.dart';
 import 'presentation/blocs/app_settings/app_settings_cubit.dart';
 import 'presentation/blocs/auth/auth_bloc.dart';
@@ -26,10 +27,14 @@ import 'presentation/blocs/auth/auth_state.dart';
 import 'presentation/blocs/branch/branch_bloc.dart';
 import 'presentation/blocs/business/business_bloc.dart';
 import 'presentation/blocs/cart/cart_bloc.dart';
+import 'presentation/blocs/cart/cart_event.dart';
 import 'presentation/blocs/customer/customer_bloc.dart';
+import 'presentation/blocs/customer/customer_event.dart';
 import 'presentation/blocs/customer_group/customer_group_bloc.dart';
 import 'presentation/blocs/product/product_bloc.dart';
+import 'presentation/blocs/product/product_event.dart';
 import 'presentation/blocs/sale/sale_bloc.dart';
+import 'presentation/blocs/sale/sale_event.dart';
 import 'presentation/blocs/session/session_bloc.dart';
 import 'presentation/blocs/held_sales/held_sales_cubit.dart';
 import 'presentation/blocs/sync/sync_bloc.dart';
@@ -56,9 +61,11 @@ class _PosAppState extends State<PosApp> with WidgetsBindingObserver {
   // Kept for code that still reads it; theme now comes from AppSettingsCubit.
   final _themeCubit = ThemeCubit();
   final _settingsCubit = AppSettingsCubit();
-  final _lockCubit = AppLockCubit(sl.isRegistered<AppLockService>()
-      ? sl<AppLockService>()
-      : AppLockService(SecurePinStore()));
+  final _lockCubit = AppLockCubit(
+    sl.isRegistered<AppLockService>()
+        ? sl<AppLockService>()
+        : AppLockService(SecurePinStore()),
+  );
   AuthBloc? _authBloc;
   BusinessBloc? _businessBloc;
   BranchBloc? _branchBloc;
@@ -76,11 +83,14 @@ class _PosAppState extends State<PosApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       _lockCubit.onBackgrounded();
     }
     if (state == AppLifecycleState.resumed) {
-      _lockCubit.onResumed(lockAfterMinutes: _settingsCubit.state.lockAfterMinutes);
+      _lockCubit.onResumed(
+        lockAfterMinutes: _settingsCubit.state.lockAfterMinutes,
+      );
       // Flush any queued sales — covers the case where connectivity was
       // restored while the app was backgrounded (so the reconnect push never
       // fired).
@@ -138,11 +148,16 @@ class _PosAppState extends State<PosApp> with WidgetsBindingObserver {
     GlobalWidgetsLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
   ];
-  static final _supportedLocales =
-      AppStrings.supported.map((c) => Locale(c)).toList();
+  static final _supportedLocales = AppStrings.supported
+      .map((c) => Locale(c))
+      .toList();
 
   /// Applies the App Settings text size and draws the lock screen on top.
-  Widget _appBuilder(BuildContext context, Widget? child, AppSettings settings) {
+  Widget _appBuilder(
+    BuildContext context,
+    Widget? child,
+    AppSettings settings,
+  ) {
     final media = MediaQuery.of(context);
     final scaled = MediaQuery(
       data: media.copyWith(
@@ -244,24 +259,78 @@ class _PosAppState extends State<PosApp> with WidgetsBindingObserver {
                     create: (_) => CustomerGroupBloc(sl<CustomerRepository>()),
                   ),
                 ],
-                child: MaterialApp.router(
-                  title: AppConstants.appName,
-                  debugShowCheckedModeBanner: false,
-                  theme: AppTheme.lightTheme,
-                  darkTheme: AppTheme.darkTheme,
-                  themeMode: settings.themeMode,
-                  locale: settings.locale,
-                  supportedLocales: _supportedLocales,
-                  localizationsDelegates: _localizationsDelegates,
-                  builder: (context, child) =>
-                      _appBuilder(context, child, settings),
-                  routerConfig: _router!,
+                child: _ContextChangeReset(
+                  child: MaterialApp.router(
+                    title: AppConstants.appName,
+                    debugShowCheckedModeBanner: false,
+                    theme: AppTheme.lightTheme,
+                    darkTheme: AppTheme.darkTheme,
+                    themeMode: settings.themeMode,
+                    locale: settings.locale,
+                    supportedLocales: _supportedLocales,
+                    localizationsDelegates: _localizationsDelegates,
+                    builder: (context, child) =>
+                        _appBuilder(context, child, settings),
+                    routerConfig: _router!,
+                  ),
                 ),
               );
             },
           );
         },
       ),
+    );
+  }
+}
+
+/// Empties everything held for one business and branch when the till is pointed
+/// at another.
+///
+/// Switching context swapped the ids and the permissions and stopped there, so
+/// the previous business's sales, products, customers, cart and held sales all
+/// survived the switch. None of those are scoped by business anywhere on the
+/// device: the cached tables have no business column, and held sales are one
+/// list under one key. Online the stale rows are overwritten soon enough, but a
+/// till is often offline, and then the previous shop's catalogue is what it
+/// prices and sells against.
+///
+/// Pending sales and pending laundry actions are kept. They are money the server
+/// has not accepted yet, they belong to the context that rang them up, and the
+/// backend refuses a queued sale whose session belongs to another branch — so
+/// they must go up from the till that made them, not be thrown away here.
+class _ContextChangeReset extends StatelessWidget {
+  const _ContextChangeReset({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) {
+        // Only a move from one real context to a different one. Signing in or
+        // resuming a saved context is not a change, and clearing there would
+        // throw away a cache that matches.
+        final had = previous.businessId != null && previous.branchId != null;
+        final has = current.businessId != null && current.branchId != null;
+        if (!had || !has) return false;
+        return previous.businessId != current.businessId ||
+            previous.branchId != current.branchId;
+      },
+      listener: (context, state) async {
+        // In-memory first, so nothing can read the old lists while the database
+        // work is in flight.
+        context.read<SaleBloc>().add(const SaleContextChanged());
+        context.read<CartBloc>().add(const CartCleared());
+        await context.read<HeldSalesCubit>().clearForContextChange();
+
+        await sl<AppDatabase>().clearContextCache();
+
+        if (!context.mounted) return;
+        // Then refill from the context that is actually current.
+        context.read<ProductBloc>().add(const ProductLoadRequested());
+        context.read<CustomerBloc>().add(const CustomerLoadRequested());
+      },
+      child: child,
     );
   }
 }

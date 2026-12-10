@@ -17,6 +17,7 @@ class SaleBloc extends Bloc<SaleEvent, SaleState> {
     on<SaleRecentLoadRequested>(_onRecentRequested);
     on<SaleReturnRequested>(_onReturnRequested);
     on<SaleCleared>(_onCleared);
+    on<SaleContextChanged>(_onContextChanged);
   }
 
   Future<void> _onCheckout(
@@ -105,6 +106,12 @@ class SaleBloc extends Bloc<SaleEvent, SaleState> {
         ),
       );
     }
+  }
+
+  /// Everything, not just the cart: a list of another business's sales is worse
+  /// than no list.
+  void _onContextChanged(SaleContextChanged event, Emitter<SaleState> emit) {
+    emit(const SaleState());
   }
 
   void _onCleared(SaleCleared event, Emitter<SaleState> emit) {
