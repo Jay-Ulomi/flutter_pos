@@ -238,178 +238,107 @@ class _SyncStatusScreenState extends State<SyncStatusScreen> {
               ),
               const SizedBox(height: 12),
 
-              // ── Laundry queue stats ──
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Laundry Queue',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+              // Laundry is its own queue only where a business does laundry.
+              // Everywhere else the card was three zeros taking up a screen.
+              if (state.status.pendingLaundryCount > 0 ||
+                  state.status.failedLaundryCount > 0)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Laundry queue',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _statTile(
-                            context,
-                            state.status.pendingLaundryCount,
-                            'Pending',
-                            colors.secondary,
-                          ),
-                          _statTile(
-                            context,
-                            state.status.failedLaundryCount,
-                            'Failed',
-                            colors.error,
-                          ),
-                        ],
-                      ),
-                    ],
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            _statTile(
+                              context,
+                              state.status.pendingLaundryCount,
+                              'Pending',
+                              colors.secondary,
+                            ),
+                            _statTile(
+                              context,
+                              state.status.failedLaundryCount,
+                              'Failed',
+                              colors.error,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
 
-              // ── Combined queue stats ──
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Combined Queue',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _statTile(
-                            context,
-                            state.status.pendingCount,
-                            'Pending',
-                            colors.secondary,
-                          ),
-                          _statTile(
-                            context,
-                            state.status.syncingCount,
-                            'Syncing',
-                            colors.primary,
-                          ),
-                          _statTile(
-                            context,
-                            state.status.failedCount,
-                            'Failed',
-                            colors.error,
-                          ),
-                        ],
-                      ),
-                    ],
+              // The last push, as a line rather than a card of its own: it is
+              // history, not something waiting to be done.
+              if (state.status.lastAcceptedCount > 0 ||
+                  state.status.lastRejectedCount > 0) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Last push: ${state.status.lastAcceptedCount} accepted, '
+                  '${state.status.lastRejectedCount} refused',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-
-              // ── Last push result ──
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Last Push Result',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          _statTile(
-                            context,
-                            state.status.lastAcceptedCount,
-                            'Accepted',
-                            colors.primary,
-                          ),
-                          _statTile(
-                            context,
-                            state.status.lastRejectedCount,
-                            'Rejected',
-                            colors.error,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              ],
               const SizedBox(height: 24),
 
-              // ── Actions ──
-              Row(
-                children: [
-                  Expanded(
-                    child: _actionButton(
-                      icon: Icons.cloud_download,
-                      label: 'Full Sync',
-                      onPressed: (syncing || !hasBranch)
-                          ? null
-                          : () => _confirmFullSync(context),
-                      filled: true,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _actionButton(
-                      icon: Icons.sync,
-                      label: 'Sync Changes',
-                      onPressed: (syncing || !hasBranch)
-                          ? null
-                          : () => context.read<SyncBloc>().add(
-                              SyncDeltaRequested(_branchId!),
-                            ),
-                      filled: true,
-                    ),
-                  ),
-                ],
+              // Four buttons, and two of them did a part of what another
+              // one already did: Quick Sync sends the queue and fetches what is
+              // new, so Push Queue and Sync Changes were each half of it. A
+              // cashier cannot tell "Full Sync" from "Sync Changes" from "Quick
+              // Sync", and nothing on the screen told them.
+              _actionButton(
+                icon: Icons.sync,
+                label: 'Sync now',
+                onPressed: syncing
+                    ? null
+                    : () => context.read<SyncBloc>().add(const SyncTriggered()),
+                filled: true,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Sends anything waiting, then fetches what has changed',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _actionButton(
-                      icon: Icons.upload,
-                      label: 'Push Queue',
-                      onPressed: syncing
-                          ? null
-                          : () => context.read<SyncBloc>().add(
-                              const SyncPushRequested(),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _actionButton(
-                      icon: Icons.flash_on,
-                      label: 'Quick Sync',
-                      onPressed: syncing
-                          ? null
-                          : () => context.read<SyncBloc>().add(
-                              const SyncTriggered(),
-                            ),
-                    ),
-                  ),
-                ],
+
+              // Sending alone still earns its place when there is something to
+              // send and the catalogue does not matter: it names the number, so
+              // it says what pressing it does.
+              if (state.status.pendingCount > 0) ...[
+                _actionButton(
+                  icon: Icons.upload,
+                  label:
+                      'Send ${state.status.pendingCount} waiting '
+                      '${state.status.pendingCount == 1 ? 'sale' : 'sales'} only',
+                  onPressed: syncing
+                      ? null
+                      : () => context.read<SyncBloc>().add(
+                          const SyncPushRequested(),
+                        ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
+              _actionButton(
+                icon: Icons.cloud_download,
+                label: 'Download everything again',
+                onPressed: (syncing || !hasBranch)
+                    ? null
+                    : () => _confirmFullSync(context),
               ),
-              // Clearing stuck (permanently-rejected) sales — only shown
-              // when there is something to clear.
+
               if (state.status.rejectedSalesCount > 0) ...[
                 const SizedBox(height: 12),
                 _actionButton(
