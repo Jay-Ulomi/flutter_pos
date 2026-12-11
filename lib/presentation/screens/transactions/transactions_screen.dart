@@ -246,16 +246,16 @@ class TransactionTile extends StatelessWidget {
   const TransactionTile({super.key, required this.item});
   final TransactionItem item;
 
+  /// A sale is the only row with somewhere to go: the app has no screen for an
+  /// expense, a purchase, a payment or a transfer, and no client for fetching
+  /// one. The others therefore do not offer a tap they cannot answer.
+  bool get _canOpen => item.kind == TxType.sale;
+
   void _open(BuildContext context) {
-    switch (item.kind) {
-      case TxType.sale:
-        // The route reads the id from the query string. Passing it as `extra`
-        // handed the screen nothing, so every sale opened from this feed said
-        // it did not exist.
-        context.push('/sales/detail?saleId=${item.id}');
-      default:
-        break;
-    }
+    // The route reads the id from the query string. Passing it as `extra`
+    // handed the screen nothing, so every sale opened from this feed said it
+    // did not exist.
+    if (_canOpen) context.push('/sales/detail?saleId=${item.id}');
   }
 
   @override
@@ -267,7 +267,9 @@ class TransactionTile extends StatelessWidget {
     final number = item.number == null ? label : '$label #${item.number}';
     final outflow = item.kind?.isOutflow ?? false;
     return InkWell(
-      onTap: () => _open(context),
+      // Null leaves the row flat: no ripple, no pointer, nothing that says
+      // press me and then does nothing.
+      onTap: _canOpen ? () => _open(context) : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
