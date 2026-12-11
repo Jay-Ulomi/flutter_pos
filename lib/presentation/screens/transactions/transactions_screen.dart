@@ -246,16 +246,24 @@ class TransactionTile extends StatelessWidget {
   const TransactionTile({super.key, required this.item});
   final TransactionItem item;
 
-  /// A sale is the only row with somewhere to go: the app has no screen for an
-  /// expense, a purchase, a payment or a transfer, and no client for fetching
-  /// one. The others therefore do not offer a tap they cannot answer.
-  bool get _canOpen => item.kind == TxType.sale;
-
   void _open(BuildContext context) {
-    // The route reads the id from the query string. Passing it as `extra`
-    // handed the screen nothing, so every sale opened from this feed said it
+    // A sale has a screen of its own, which fetches the lines from the server.
+    // The route reads the id from the query string: passing it as `extra`
+    // handed that screen nothing, so every sale opened from this feed said it
     // did not exist.
-    if (_canOpen) context.push('/sales/detail?saleId=${item.id}');
+    if (item.kind == TxType.sale) {
+      context.push('/sales/detail?saleId=${item.id}');
+      return;
+    }
+    // Everything else — payments, expenses, purchases, returns, quotations,
+    // transfers — has no screen and no client to fetch one with. Rather than a
+    // tap that does nothing, this shows what the feed does know, and says
+    // plainly that the lines are not among it.
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _TransactionSheet(item: item),
+    );
   }
 
   @override
@@ -267,9 +275,7 @@ class TransactionTile extends StatelessWidget {
     final number = item.number == null ? label : '$label #${item.number}';
     final outflow = item.kind?.isOutflow ?? false;
     return InkWell(
-      // Null leaves the row flat: no ripple, no pointer, nothing that says
-      // press me and then does nothing.
-      onTap: _canOpen ? () => _open(context) : null,
+      onTap: () => _open(context),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
@@ -337,5 +343,121 @@ class TransactionTile extends StatelessWidget {
         final s = status.replaceAll('_', ' ').toLowerCase();
         return s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
     }
+  }
+}
+
+/// What the feed knows about one record, for the kinds with no screen of their
+/// own. It adds the reference and the payment method to what the row shows, and
+/// is honest that the lines are not here.
+class _TransactionSheet extends StatelessWidget {
+  const _TransactionSheet({required this.item});
+
+  final TransactionItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final label = context.tr(txLabelKey(item.type));
+    final outflow = item.kind?.isOutflow ?? false;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.number == null ? label : '$label #${item.number}',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                if (item.status != null)
+                  StatusPill(
+                    item.status!,
+                    tone: StatusPill.toneFor(item.status),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            // The amount is the thing being looked up, so it is the one big
+            // figure here, and it carries the direction the money went.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  outflow ? 'Paid out' : 'Received',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                MoneyText(
+                  item.amount,
+                  sensitive: false,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: outflow ? cs.error : cs.onSurface,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (item.partyName?.isNotEmpty == true)
+              _SheetRow('Party', item.partyName!),
+            if (item.date != null)
+              _SheetRow(
+                'Date',
+                '${Formatters.date(item.date!)}  ·  ${Formatters.time(item.date!)}',
+              ),
+            if (item.paymentMethod?.isNotEmpty == true)
+              _SheetRow('Method', item.paymentMethod!),
+            const SizedBox(height: 12),
+            Text(
+              'What was bought or sold is not kept with this record yet. '
+              'Sales open in full.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetRow extends StatelessWidget {
+  const _SheetRow(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
+        ],
+      ),
+    );
   }
 }
