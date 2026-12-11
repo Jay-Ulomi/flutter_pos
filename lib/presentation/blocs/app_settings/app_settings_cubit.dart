@@ -17,9 +17,12 @@ class AppSettingsCubit extends Cubit<AppSettings> {
   static const _p = 'app_settings.';
   // Pre-redesign ThemeCubit key, read so an earlier choice survives.
   static const _legacyThemeKey = 'theme_mode';
+  // Marks the one-time move from the ISO code to the symbol shops write.
+  static const _currencyMigrationKey = '${_p}currency_migrated_tsh';
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    await _migrateCurrencySymbol(prefs);
     const d = AppSettings();
     final theme = prefs.getString('${_p}theme') ?? prefs.getString(_legacyThemeKey);
     final loaded = AppSettings(
@@ -41,6 +44,26 @@ class AppSettingsCubit extends Cubit<AppSettings> {
     );
     Formatters.configure(loaded);
     if (!isClosed) emit(loaded);
+  }
+
+  /// Moves a saved `TZS` to `TSh`, once per device.
+  ///
+  /// Changing the default only reached installs that had never saved a setting,
+  /// which is almost none of them: a till that has opened App Settings even
+  /// once has the old symbol written down, and a default is only a fallback. So
+  /// every existing till kept showing the ISO code while the landing page, the
+  /// receipts and the web POS said TSh.
+  ///
+  /// Only the exact old value moves. A shop that has deliberately chosen
+  /// something else — a border town billing in KES or USD, or a shop that likes
+  /// the ISO code and set it again after this ran — keeps its choice, because
+  /// the flag means this has already happened and never happens twice.
+  Future<void> _migrateCurrencySymbol(SharedPreferences prefs) async {
+    if (prefs.getBool(_currencyMigrationKey) ?? false) return;
+    if (prefs.getString('${_p}currency_symbol') == 'TZS') {
+      await prefs.setString('${_p}currency_symbol', 'TSh');
+    }
+    await prefs.setBool(_currencyMigrationKey, true);
   }
 
   Future<void> update(AppSettings next) async {
