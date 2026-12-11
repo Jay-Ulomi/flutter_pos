@@ -39,20 +39,21 @@ class TransactionsScreen extends StatelessWidget {
   /// Injected in tests.
   final TransactionsCubit? cubit;
 
-  /// Types this user may list: everything with `view_reports`, otherwise the
-  /// cashier subset (the server returns only those to them).
+  /// Types this user may list: what a till shows with `view_reports`,
+  /// otherwise the cashier subset (the server returns only those to them).
   static Set<TxType> allowedTypes(BuildContext context) {
     final canReports = context.read<AuthBloc>().state.can('view_reports');
-    return canReports ? TxType.values.toSet() : TxType.cashierTypes;
+    return canReports ? TxType.posTypes : TxType.cashierTypes;
   }
 
   @override
   Widget build(BuildContext context) {
     final allowed = allowedTypes(context);
-    final restricted = allowed.length < TxType.values.length;
+
     final c = cubit;
     if (c != null) {
-      if (restricted) c.setFilter(c.filter.copyWith(types: allowed));
+      // Always filtered: an unfiltered request would bring the purchases back.
+      c.setFilter(c.filter.copyWith(types: allowed));
       return BlocProvider.value(
         value: c..refresh(),
         child: _TransactionsView(allowed: allowed),
@@ -61,7 +62,7 @@ class TransactionsScreen extends StatelessWidget {
     return BlocProvider(
       create: (_) => TransactionsCubit(
         sl<FeedRemoteDataSource>(),
-        filter: TransactionsFilter(types: restricted ? allowed : const {}),
+        filter: TransactionsFilter(types: allowed),
       )..refresh(),
       child: _TransactionsView(allowed: allowed),
     );

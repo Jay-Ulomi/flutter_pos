@@ -4,11 +4,17 @@ import 'package:equatable/equatable.dart';
 /// report summary and receivables (see the API contracts in README).
 
 double _d(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
-DateTime? _dt(Object? v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
+DateTime? _dt(Object? v) =>
+    v == null ? null : DateTime.tryParse('$v')?.toLocal();
 
 /// One page of a Spring `Page<T>` (or a bare list).
 class PageResult<T> {
-  const PageResult({required this.items, this.page = 0, this.totalPages = 1, this.totalElements});
+  const PageResult({
+    required this.items,
+    this.page = 0,
+    this.totalPages = 1,
+    this.totalElements,
+  });
 
   final List<T> items;
   final int page;
@@ -17,9 +23,14 @@ class PageResult<T> {
 
   bool get hasMore => page + 1 < totalPages;
 
-  static PageResult<T> parse<T>(Object? data, T Function(Map<String, dynamic>) fromJson) {
+  static PageResult<T> parse<T>(
+    Object? data,
+    T Function(Map<String, dynamic>) fromJson,
+  ) {
     if (data is List) {
-      return PageResult(items: data.map((e) => fromJson(e as Map<String, dynamic>)).toList());
+      return PageResult(
+        items: data.map((e) => fromJson(e as Map<String, dynamic>)).toList(),
+      );
     }
     final map = (data as Map?)?.cast<String, dynamic>() ?? const {};
     final content = (map['content'] as List?) ?? const [];
@@ -65,9 +76,19 @@ enum TxType {
   /// What users without `view_reports` (cashiers) may list.
   static const cashierTypes = {sale, saleReturn, quotation};
 
+  /// What a till shows. Buying from suppliers is not till work — it is done in
+  /// the business admin, where a purchase can actually be opened, received
+  /// against and paid. Showing those rows here gave a cashier records they can
+  /// neither act on nor read in full.
+  static Set<TxType> get posTypes =>
+      values.toSet()..removeAll({purchase, purchaseReturn});
+
   /// Money flowing out of the business (shown in orange).
   bool get isOutflow =>
-      this == purchase || this == paymentOut || this == expense || this == saleReturn;
+      this == purchase ||
+      this == paymentOut ||
+      this == expense ||
+      this == saleReturn;
 }
 
 class TransactionItem extends Equatable {
@@ -96,7 +117,8 @@ class TransactionItem extends Equatable {
 
   TxType? get kind => TxType.fromCode(type);
 
-  factory TransactionItem.fromJson(Map<String, dynamic> json) => TransactionItem(
+  factory TransactionItem.fromJson(Map<String, dynamic> json) =>
+      TransactionItem(
         type: '${json['type'] ?? ''}',
         id: '${json['id'] ?? ''}',
         number: json['number'] as String?,
@@ -109,7 +131,17 @@ class TransactionItem extends Equatable {
       );
 
   @override
-  List<Object?> get props => [type, id, number, date, partyName, partyType, amount, status, paymentMethod];
+  List<Object?> get props => [
+    type,
+    id,
+    number,
+    date,
+    partyName,
+    partyType,
+    amount,
+    status,
+    paymentMethod,
+  ];
 }
 
 enum PartyType {
@@ -119,7 +151,8 @@ enum PartyType {
   const PartyType(this.code);
   final String code;
 
-  static PartyType fromCode(String? code) => code == 'SUPPLIER' ? supplier : customer;
+  static PartyType fromCode(String? code) =>
+      code == 'SUPPLIER' ? supplier : customer;
 }
 
 enum BalanceDirection { receivable, payable, settled }
@@ -144,21 +177,29 @@ class PartySummary extends Equatable {
   final DateTime? lastActivityAt;
 
   factory PartySummary.fromJson(Map<String, dynamic> json) => PartySummary(
-        type: PartyType.fromCode(json['type'] as String?),
-        id: '${json['id'] ?? ''}',
-        name: (json['name'] as String?) ?? '',
-        phone: json['phone'] as String?,
-        balance: _d(json['balance']),
-        direction: switch (json['balanceDirection']) {
-          'RECEIVABLE' => BalanceDirection.receivable,
-          'PAYABLE' => BalanceDirection.payable,
-          _ => BalanceDirection.settled,
-        },
-        lastActivityAt: _dt(json['lastActivityAt']),
-      );
+    type: PartyType.fromCode(json['type'] as String?),
+    id: '${json['id'] ?? ''}',
+    name: (json['name'] as String?) ?? '',
+    phone: json['phone'] as String?,
+    balance: _d(json['balance']),
+    direction: switch (json['balanceDirection']) {
+      'RECEIVABLE' => BalanceDirection.receivable,
+      'PAYABLE' => BalanceDirection.payable,
+      _ => BalanceDirection.settled,
+    },
+    lastActivityAt: _dt(json['lastActivityAt']),
+  );
 
   @override
-  List<Object?> get props => [type, id, name, phone, balance, direction, lastActivityAt];
+  List<Object?> get props => [
+    type,
+    id,
+    name,
+    phone,
+    balance,
+    direction,
+    lastActivityAt,
+  ];
 }
 
 class ReportFigures extends Equatable {
@@ -179,17 +220,23 @@ class ReportFigures extends Equatable {
   final double expensesAmount;
 
   factory ReportFigures.fromJson(Map<String, dynamic> json) => ReportFigures(
-        salesCount: (json['salesCount'] as num?)?.toInt() ?? 0,
-        salesAmount: _d(json['salesAmount']),
-        receivedAmount: _d(json['receivedAmount']),
-        unpaidAmount: _d(json['unpaidAmount']),
-        purchasesAmount: _d(json['purchasesAmount']),
-        expensesAmount: _d(json['expensesAmount']),
-      );
+    salesCount: (json['salesCount'] as num?)?.toInt() ?? 0,
+    salesAmount: _d(json['salesAmount']),
+    receivedAmount: _d(json['receivedAmount']),
+    unpaidAmount: _d(json['unpaidAmount']),
+    purchasesAmount: _d(json['purchasesAmount']),
+    expensesAmount: _d(json['expensesAmount']),
+  );
 
   @override
-  List<Object?> get props =>
-      [salesCount, salesAmount, receivedAmount, unpaidAmount, purchasesAmount, expensesAmount];
+  List<Object?> get props => [
+    salesCount,
+    salesAmount,
+    receivedAmount,
+    unpaidAmount,
+    purchasesAmount,
+    expensesAmount,
+  ];
 }
 
 class ReportSummary extends Equatable {
@@ -199,11 +246,13 @@ class ReportSummary extends Equatable {
   final ReportFigures? previous;
 
   factory ReportSummary.fromJson(Map<String, dynamic> json) => ReportSummary(
-        current: ReportFigures.fromJson(json),
-        previous: json['previous'] is Map
-            ? ReportFigures.fromJson((json['previous'] as Map).cast<String, dynamic>())
-            : null,
-      );
+    current: ReportFigures.fromJson(json),
+    previous: json['previous'] is Map
+        ? ReportFigures.fromJson(
+            (json['previous'] as Map).cast<String, dynamic>(),
+          )
+        : null,
+  );
 
   /// Percentage change vs the previous period, or null when there is none.
   static double? change(double now, double? before) {
@@ -234,13 +283,13 @@ class ReceivableItem extends Equatable {
   final String? status;
 
   factory ReceivableItem.fromJson(Map<String, dynamic> json) => ReceivableItem(
-        id: '${json['id'] ?? ''}',
-        saleId: json['saleId']?.toString(),
-        amount: _d(json['amount']),
-        balance: _d(json['balance']),
-        dueDate: _dt(json['dueDate']),
-        status: json['status'] as String?,
-      );
+    id: '${json['id'] ?? ''}',
+    saleId: json['saleId']?.toString(),
+    amount: _d(json['amount']),
+    balance: _d(json['balance']),
+    dueDate: _dt(json['dueDate']),
+    status: json['status'] as String?,
+  );
 
   @override
   List<Object?> get props => [id, saleId, amount, balance, dueDate, status];

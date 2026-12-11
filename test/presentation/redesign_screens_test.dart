@@ -112,8 +112,11 @@ void main() {
       expect(find.text('Juma'), findsOneWidget);
       expect(find.text('Rent'), findsNothing);
 
-      // Owner sees all types: no `types` filter.
-      expect(api.callsTo('/api/transactions').first.query.containsKey('types'), isFalse);
+      // Even an owner's till does not list purchases: buying from suppliers is
+      // done in the business admin, so the request names the types it wants.
+      final types = api.callsTo('/api/transactions').first.query['types'] ?? '';
+      expect(types, contains('SALE'));
+      expect(types, isNot(contains('PURCHASE')));
 
       await tester.tap(find.text('Payment In'));
       await tester.pumpAndSettle();
