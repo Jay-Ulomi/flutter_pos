@@ -196,7 +196,11 @@ class AppRouter {
         GoRoute(
           path: '/sales/detail',
           builder: (c, s) {
-            final saleId = s.uri.queryParameters['saleId'];
+            // Also accept an id passed as `extra`: a caller that does the
+            // reasonable-looking thing should not land on "Sale not found".
+            final saleId =
+                s.uri.queryParameters['saleId'] ??
+                (s.extra is String ? s.extra as String : null);
             return SaleDetailScreen(saleId: saleId);
           },
         ),

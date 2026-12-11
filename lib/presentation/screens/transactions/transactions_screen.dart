@@ -20,17 +20,17 @@ import '../../widgets/responsive_shell.dart';
 
 /// Label key for a transaction type.
 String txLabelKey(String type) => switch (TxType.fromCode(type)) {
-      TxType.sale => 'tx.sale',
-      TxType.paymentIn => 'tx.payment_in',
-      TxType.saleReturn => 'tx.sale_return',
-      TxType.quotation => 'tx.quotation',
-      TxType.purchase => 'tx.purchase',
-      TxType.paymentOut => 'tx.payment_out',
-      TxType.purchaseReturn => 'tx.debit_note',
-      TxType.expense => 'tx.expense',
-      TxType.partyTransfer => 'tx.party_transfer',
-      null => type,
-    };
+  TxType.sale => 'tx.sale',
+  TxType.paymentIn => 'tx.payment_in',
+  TxType.saleReturn => 'tx.sale_return',
+  TxType.quotation => 'tx.quotation',
+  TxType.purchase => 'tx.purchase',
+  TxType.paymentOut => 'tx.payment_out',
+  TxType.purchaseReturn => 'tx.debit_note',
+  TxType.expense => 'tx.expense',
+  TxType.partyTransfer => 'tx.party_transfer',
+  null => type,
+};
 
 /// Unified feed of sales, payments, returns, purchases, expenses and transfers.
 class TransactionsScreen extends StatelessWidget {
@@ -53,7 +53,10 @@ class TransactionsScreen extends StatelessWidget {
     final c = cubit;
     if (c != null) {
       if (restricted) c.setFilter(c.filter.copyWith(types: allowed));
-      return BlocProvider.value(value: c..refresh(), child: _TransactionsView(allowed: allowed));
+      return BlocProvider.value(
+        value: c..refresh(),
+        child: _TransactionsView(allowed: allowed),
+      );
     }
     return BlocProvider(
       create: (_) => TransactionsCubit(
@@ -98,17 +101,21 @@ class _TransactionsViewState extends State<_TransactionsView> {
 
   void _setRange(DateRangeValue r) {
     setState(() => _range = r);
-    _cubit.setFilter(r.isAllTime
-        ? _cubit.filter.copyWith(clearDates: true)
-        : _cubit.filter.copyWith(from: r.from, to: r.to));
+    _cubit.setFilter(
+      r.isAllTime
+          ? _cubit.filter.copyWith(clearDates: true)
+          : _cubit.filter.copyWith(from: r.from, to: r.to),
+    );
   }
 
   void _setType(TxType? t) {
     setState(() => _type = t);
     final restricted = widget.allowed.length < TxType.values.length;
-    _cubit.setFilter(_cubit.filter.copyWith(
-      types: t != null ? {t} : (restricted ? widget.allowed : {}),
-    ));
+    _cubit.setFilter(
+      _cubit.filter.copyWith(
+        types: t != null ? {t} : (restricted ? widget.allowed : {}),
+      ),
+    );
   }
 
   @override
@@ -123,16 +130,18 @@ class _TransactionsViewState extends State<_TransactionsView> {
       title: context.tr('tx.title'),
       padBody: false,
       actions: [
-          PopupMenuButton<TxType?>(
-            tooltip: 'Filter by type',
-            icon: Icon(_type == null ? Icons.tune_rounded : Icons.filter_alt_rounded),
-            onSelected: _setType,
-            itemBuilder: (ctx) => [
-              PopupMenuItem(value: null, child: Text(ctx.tr('common.all'))),
-              for (final t in TxType.values.where(widget.allowed.contains))
-                PopupMenuItem(value: t, child: Text(ctx.tr(txLabelKey(t.code)))),
-            ],
+        PopupMenuButton<TxType?>(
+          tooltip: 'Filter by type',
+          icon: Icon(
+            _type == null ? Icons.tune_rounded : Icons.filter_alt_rounded,
           ),
+          onSelected: _setType,
+          itemBuilder: (ctx) => [
+            PopupMenuItem(value: null, child: Text(ctx.tr('common.all'))),
+            for (final t in TxType.values.where(widget.allowed.contains))
+              PopupMenuItem(value: t, child: Text(ctx.tr(txLabelKey(t.code)))),
+          ],
+        ),
       ],
       actionBar: TwoActionBar(
         leftLabel: context.tr('tx.payment_in'),
@@ -150,7 +159,8 @@ class _TransactionsViewState extends State<_TransactionsView> {
             onRefresh: _cubit.refresh,
             child: NotificationListener<ScrollNotification>(
               onNotification: (n) {
-                if (n.metrics.pixels > n.metrics.maxScrollExtent - 300) _cubit.loadMore();
+                if (n.metrics.pixels > n.metrics.maxScrollExtent - 300)
+                  _cubit.loadMore();
                 return false;
               },
               child: CustomScrollView(
@@ -158,20 +168,24 @@ class _TransactionsViewState extends State<_TransactionsView> {
                 slivers: [
                   SliverPadding(
                     padding: AppPage.insets(context, top: 4, bottom: 8),
-                    sliver: SliverList.list(children: [
-                      SearchPill(
-                        controller: _search,
-                        hint: context.tr('common.search'),
-                        onChanged: _onSearch,
-                      ),
-                      const SizedBox(height: 12),
-                      DateRangeCard(value: _range, onChanged: _setRange),
-                      const SizedBox(height: 12),
-                    ]),
+                    sliver: SliverList.list(
+                      children: [
+                        SearchPill(
+                          controller: _search,
+                          hint: context.tr('common.search'),
+                          onChanged: _onSearch,
+                        ),
+                        const SizedBox(height: 12),
+                        DateRangeCard(value: _range, onChanged: _setRange),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
                   ),
                   SliverToBoxAdapter(
                     child: PillChips<TxStatusFilter>(
-                      padding: EdgeInsets.symmetric(horizontal: AppPage.gutterOf(context)),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: AppPage.gutterOf(context),
+                      ),
                       items: TxStatusFilter.values,
                       selected: _status,
                       labelOf: (s) => statusLabels[s]!,
@@ -180,7 +194,9 @@ class _TransactionsViewState extends State<_TransactionsView> {
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 8)),
                   if (state.loading && state.items.isEmpty)
-                    const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
+                    const SliverFillRemaining(
+                      child: Center(child: CircularProgressIndicator()),
+                    )
                   else if (state.error != null && state.items.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
@@ -233,7 +249,10 @@ class TransactionTile extends StatelessWidget {
   void _open(BuildContext context) {
     switch (item.kind) {
       case TxType.sale:
-        context.push('/sales/detail', extra: item.id);
+        // The route reads the id from the query string. Passing it as `extra`
+        // handed the screen nothing, so every sale opened from this feed said
+        // it did not exist.
+        context.push('/sales/detail?saleId=${item.id}');
       default:
         break;
     }
@@ -257,9 +276,19 @@ class TransactionTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(number, style: theme.textTheme.labelSmall?.copyWith(color: cs.primary)),
+                  Text(
+                    number,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: cs.primary,
+                    ),
+                  ),
                   const SizedBox(height: 2),
-                  Text(title, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   if (item.date != null)
                     Text(
                       '${Formatters.date(item.date!)}  ·  ${Formatters.time(item.date!)}',
@@ -279,7 +308,10 @@ class TransactionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 if (item.status != null)
-                  StatusPill(_statusLabel(context, item.status!), tone: StatusPill.toneFor(item.status)),
+                  StatusPill(
+                    _statusLabel(context, item.status!),
+                    tone: StatusPill.toneFor(item.status),
+                  ),
               ],
             ),
           ],
