@@ -99,40 +99,66 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
             return RefreshIndicator(
               onRefresh: () async =>
                   context.read<SaleBloc>().add(const SaleRecentLoadRequested()),
-              child: ListView.builder(
-                padding: AppPage.insets(context),
-                itemCount: totalCount,
-                itemBuilder: (context, i) {
-                  // Pending header
-                  if (hasPending && i == 0) {
-                    return _sectionHeader(context, 'Pending ($pendingCount)');
-                  }
-
-                  final pendingStart = hasPending ? 1 : 0;
-                  final pendingEnd = pendingStart + pendingCount;
-
-                  if (i >= pendingStart && i < pendingEnd) {
-                    final pending = state.pending[i - pendingStart];
-                    final isLast = i == pendingEnd - 1 && !hasRecent;
-                    return _SaleTile(
-                      sale: pending.sale,
-                      isPending: true,
-                      status: pending.status.name,
-                      showDivider: !isLast,
+              child: NotificationListener<ScrollNotification>(
+                // Ask for the next page before the list actually ends, so the
+                // rows are usually there by the time the scroll reaches them.
+                // The bloc ignores the ask when a page is already in flight or
+                // there is nothing more, so firing on every frame is harmless.
+                onNotification: (n) {
+                  if (n.metrics.pixels > n.metrics.maxScrollExtent - 300) {
+                    context.read<SaleBloc>().add(
+                      const SaleRecentMoreRequested(),
                     );
                   }
-
-                  final completedHeaderIndex = pendingEnd;
-                  if (hasRecent && i == completedHeaderIndex) {
-                    return _sectionHeader(context, 'Completed ($recentCount)');
-                  }
-
-                  final recentStart =
-                      completedHeaderIndex + (hasRecent ? 1 : 0);
-                  final recentIndex = i - recentStart;
-                  final isLast = i == totalCount - 1;
-                  return _SaleTile(sale: state.recent[recentIndex], showDivider: !isLast);
+                  return false;
                 },
+                child: ListView.builder(
+                  padding: AppPage.insets(context),
+                  itemCount: totalCount + (state.loadingMoreRecent ? 1 : 0),
+                  itemBuilder: (context, i) {
+                    if (i >= totalCount) {
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    // Pending header
+                    if (hasPending && i == 0) {
+                      return _sectionHeader(context, 'Pending ($pendingCount)');
+                    }
+
+                    final pendingStart = hasPending ? 1 : 0;
+                    final pendingEnd = pendingStart + pendingCount;
+
+                    if (i >= pendingStart && i < pendingEnd) {
+                      final pending = state.pending[i - pendingStart];
+                      final isLast = i == pendingEnd - 1 && !hasRecent;
+                      return _SaleTile(
+                        sale: pending.sale,
+                        isPending: true,
+                        status: pending.status.name,
+                        showDivider: !isLast,
+                      );
+                    }
+
+                    final completedHeaderIndex = pendingEnd;
+                    if (hasRecent && i == completedHeaderIndex) {
+                      return _sectionHeader(
+                        context,
+                        'Completed ($recentCount)',
+                      );
+                    }
+
+                    final recentStart =
+                        completedHeaderIndex + (hasRecent ? 1 : 0);
+                    final recentIndex = i - recentStart;
+                    final isLast = i == totalCount - 1;
+                    return _SaleTile(
+                      sale: state.recent[recentIndex],
+                      showDivider: !isLast,
+                    );
+                  },
+                ),
               ),
             );
           },
@@ -202,7 +228,12 @@ class _SaleTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Sale #$saleLabel', style: theme.textTheme.labelSmall?.copyWith(color: colors.primary)),
+                      Text(
+                        'Sale #$saleLabel',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         sale.customerName ?? 'Cash Sale',
@@ -210,21 +241,31 @@ class _SaleTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      Text(subtitle, style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ],
                   ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    MoneyText(sale.totalAmount, style: theme.textTheme.titleMedium),
+                    MoneyText(
+                      sale.totalAmount,
+                      style: theme.textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 4),
                     if (isPending)
                       StatusPill(status ?? 'Pending', tone: PillTone.partial)
                     else if (sale.payments.isNotEmpty)
                       Text(
                         sale.payments.map((p) => p.method).join(', '),
-                        style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),

@@ -26,6 +26,11 @@ class SaleRecentLoadRequested extends SaleEvent {
   const SaleRecentLoadRequested();
 }
 
+/// Reached the end of the list: fetch the next page of older sales.
+class SaleRecentMoreRequested extends SaleEvent {
+  const SaleRecentMoreRequested();
+}
+
 class SaleReturnRequested extends SaleEvent {
   final String saleId;
   final List<Map<String, dynamic>> returnItems;

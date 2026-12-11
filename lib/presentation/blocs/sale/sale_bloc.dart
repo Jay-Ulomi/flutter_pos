@@ -15,6 +15,7 @@ class SaleBloc extends Bloc<SaleEvent, SaleState> {
     on<SaleCheckoutRequested>(_onCheckout);
     on<SaleReceiptRequested>(_onReceiptRequested);
     on<SaleRecentLoadRequested>(_onRecentRequested);
+    on<SaleRecentMoreRequested>(_onRecentMoreRequested);
     on<SaleReturnRequested>(_onReturnRequested);
     on<SaleCleared>(_onCleared);
     on<SaleContextChanged>(_onContextChanged);
@@ -67,19 +68,76 @@ class SaleBloc extends Bloc<SaleEvent, SaleState> {
       final pending = await _repository.getPendingSales();
       List<Sale> recent = const [];
       if (_networkInfo.isConnected) {
-        recent = await _repository.getRecentSales(size: 50);
+        recent = await _repository.getRecentSales(size: _recentPageSize);
       }
       emit(
         state.copyWith(
           status: SaleStatus.loadedRecent,
           pending: pending,
           recent: recent,
+          recentPage: 0,
+          // A full page means there is probably another. The endpoint returns
+          // a list with no total, so one empty request at the end is the cost
+          // of not inventing a count.
+          recentHasMore: recent.length == _recentPageSize,
+          loadingMoreRecent: false,
         ),
       );
     } catch (e) {
       emit(
         state.copyWith(
           status: SaleStatus.error,
+          errorMessage: humanizeError(e),
+        ),
+      );
+    }
+  }
+
+  /// How many sales a page carries. Small enough to reach a shop quickly on a
+  /// slow connection, large enough to fill a desktop screen.
+  static const int _recentPageSize = 50;
+
+  Future<void> _onRecentMoreRequested(
+    SaleRecentMoreRequested event,
+    Emitter<SaleState> emit,
+  ) async {
+    if (!state.recentHasMore ||
+        state.loadingMoreRecent ||
+        state.status == SaleStatus.loadingRecent) {
+      return;
+    }
+    // Older sales live on the server; offline there is nothing to page to.
+    if (!_networkInfo.isConnected) {
+      emit(state.copyWith(recentHasMore: false));
+      return;
+    }
+    emit(state.copyWith(loadingMoreRecent: true, clearError: true));
+    final nextPage = state.recentPage + 1;
+    try {
+      final more = await _repository.getRecentSales(
+        page: nextPage,
+        size: _recentPageSize,
+      );
+      // A refresh may have landed while this was in flight; its page 0 is the
+      // truth, so this reply is dropped rather than appended to it.
+      if (state.recentPage != nextPage - 1) {
+        emit(state.copyWith(loadingMoreRecent: false));
+        return;
+      }
+      emit(
+        state.copyWith(
+          recent: [...state.recent, ...more],
+          recentPage: nextPage,
+          recentHasMore: more.length == _recentPageSize,
+          loadingMoreRecent: false,
+        ),
+      );
+    } catch (e) {
+      // The list it already has stays on screen: a failed page is not a
+      // failed screen.
+      emit(
+        state.copyWith(
+          loadingMoreRecent: false,
           errorMessage: humanizeError(e),
         ),
       );
