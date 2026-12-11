@@ -644,7 +644,14 @@ class _PosScreenState extends State<PosScreen> {
                 maxCrossAxisExtent: 210,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: anyPhoto ? 0.78 : 1.45,
+                // A ratio ties height to column width, so the same number that
+                // fits three desktop columns crushes two phone ones: on a phone
+                // the tiles came out 127 tall for 160 of content, and the price
+                // was cut off under the add button. Without a photograph the
+                // tile needs a height, not a proportion — the band, two lines
+                // of name and the price row take the same room on any screen.
+                mainAxisExtent: anyPhoto ? null : 172,
+                childAspectRatio: anyPhoto ? 0.78 : 1.0,
               ),
               itemCount: state.products.length,
               itemBuilder: (_, i) {
