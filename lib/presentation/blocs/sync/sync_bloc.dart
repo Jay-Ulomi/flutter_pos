@@ -42,6 +42,14 @@ class SyncBloc extends Bloc<SyncEvent, SyncBlocState> {
       add(SyncConnectivityChanged(isOnline));
     });
 
+    // Read what the device is holding, once, at startup. Nothing else does:
+    // the status was only ever refreshed by a sync, and the badge on the rail
+    // appeared because the retry timer kept picking those rows up. Now that a
+    // refused sale is not retried, nothing would have asked, and fourteen
+    // sales a shop needs to deal with would sit behind a badge that never
+    // lit — a problem that had gone quiet rather than one that was solved.
+    add(const SyncStatusRequested());
+
     // Recover sales stranded in `syncing` by an app-kill mid-push, then try to
     // flush them. Runs once at startup.
     _syncRepository.recoverStuckSales().then((recovered) {
