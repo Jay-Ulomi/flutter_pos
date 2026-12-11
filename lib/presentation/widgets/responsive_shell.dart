@@ -3,8 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/app_strings.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../data/models/auth_models.dart';
 import '../blocs/auth/auth_bloc.dart';
+import '../blocs/auth/auth_event.dart';
 import '../blocs/business/business_bloc.dart';
 import '../blocs/sync/sync_bloc.dart';
 import '../blocs/sync/sync_state.dart';
@@ -64,7 +67,13 @@ const _tabs = <_NavDest>[
     Icons.person_rounded,
     'nav.profile',
     '/profile',
-    also: ['/app-settings', '/reports', '/sync', '/select-business', '/select-branch'],
+    also: [
+      '/app-settings',
+      '/reports',
+      '/sync',
+      '/select-business',
+      '/select-branch',
+    ],
   ),
 ];
 
@@ -128,13 +137,17 @@ class _PastDueBanner extends StatelessWidget {
       // amber-700 for legible white-on-amber contrast (amber-500 failed WCAG).
       color: const Color(0xFFB45309),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      // The warning was carried by an emoji, which draws differently on every
+      // The warning was carried by an emoji, which renders differently on every
       // machine and is read aloud as "warning sign" by a screen reader. It is an
       // icon now, from the set the rest of the app uses.
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.error_outline_rounded, size: 16, color: Colors.white),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 16,
+            color: Colors.white,
+          ),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
@@ -226,7 +239,11 @@ class ResponsiveShell extends StatelessWidget {
                   if (actionBar != null)
                     Padding(
                       padding: EdgeInsets.fromLTRB(
-                          _gutter(context), 8, _gutter(context), 10),
+                        _gutter(context),
+                        8,
+                        _gutter(context),
+                        10,
+                      ),
                       child: actionBar,
                     ),
                   if (showBottomNav)
@@ -312,8 +329,8 @@ class _PillTab extends StatelessWidget {
         onTap: onTap,
         customBorder: const StadiumBorder(),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
+          duration: AppMotion.state,
+          curve: AppMotion.curve,
           height: 48,
           padding: EdgeInsets.only(left: 4, right: selected ? 14 : 4),
           decoration: BoxDecoration(
@@ -446,6 +463,16 @@ class _DesktopShell extends StatelessWidget {
   final Widget? floatingActionButton;
   final Widget? actionBar;
 
+  /// Rounded, outlined surface matching [SoftCard]/[AppTheme.cardTheme] —
+  /// the rail and top bar are chrome, not page content, but they should
+  /// still read as part of the same soft-card visual language instead of
+  /// a flat stock-Material rail/bar floating on the gradient.
+  static BoxDecoration _panelDecoration(ColorScheme cs) => BoxDecoration(
+    color: cs.surface,
+    borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+    border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+  );
+
   @override
   Widget build(BuildContext context) {
     // Most specific match wins (e.g. /sales → "Sales history", not Transactions).
@@ -456,10 +483,26 @@ class _DesktopShell extends StatelessWidget {
       selectedIndex = destinations.indexWhere((d) => d.matches(location));
     }
 
+    final cs = Theme.of(context).colorScheme;
+    final g = _gutter(context);
+    final wrappedAppBar = appBar == null
+        ? null
+        : PreferredSize(
+            preferredSize: Size.fromHeight(appBar!.preferredSize.height + 20),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(g, 12, g, 8),
+              child: Container(
+                decoration: _panelDecoration(cs),
+                clipBehavior: Clip.antiAlias,
+                child: appBar,
+              ),
+            ),
+          );
+
     return GradientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: appBar,
+        appBar: wrappedAppBar,
         floatingActionButton: floatingActionButton,
         body: Column(
           children: [
@@ -467,68 +510,127 @@ class _DesktopShell extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  Builder(
-                    builder: (context) {
-                      // Optional so the shell also renders without sync
-                      // (widget tests, previews).
-                      final sync = context.select<SyncBloc?,
-                          ({int pending, int failed})>(
-                        (b) => b == null
-                            ? (pending: 0, failed: 0)
-                            : (
-                                pending: b.state.status.pendingCount,
-                                failed: b.state.status.failedCount,
-                              ),
-                      );
-                      final colors = Theme.of(context).colorScheme;
-                      return NavigationRail(
-                        selectedIndex: selectedIndex < 0 ? null : selectedIndex,
-                        onDestinationSelected: (i) =>
-                            context.go(destinations[i].path),
-                        labelType: NavigationRailLabelType.all,
-                        leading: _RailHeader(),
-                        destinations: destinations.map((d) {
-                          Widget icon = Icon(d.icon);
-                          Widget selectedIcon = Icon(d.selectedIcon);
-                          if (d.path == '/sync' &&
-                              (sync.pending > 0 || sync.failed > 0)) {
-                            final badgeColor = sync.failed > 0
-                                ? colors.error
-                                : colors.secondary;
-                            final label = sync.failed > 0
-                                ? '${sync.failed}'
-                                : '${sync.pending}';
-                            icon = Badge(
-                              backgroundColor: badgeColor,
-                              label: Text(label),
-                              child: icon,
-                            );
-                            selectedIcon = Badge(
-                              backgroundColor: badgeColor,
-                              label: Text(label),
-                              child: selectedIcon,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: Container(
+                      decoration: _panelDecoration(cs),
+                      clipBehavior: Clip.antiAlias,
+                      child: Builder(
+                        builder: (context) {
+                          // Icons alone. A till is one screen a person uses
+                          // all day, so the names stop being read within a
+                          // week and the width goes to the goods instead.
+                          //
+                          // The names still exist: each icon carries a tooltip
+                          // for the first week and for anyone covering a shift
+                          // on an unfamiliar till, and the same text is what a
+                          // screen reader announces.
+                          // Optional so the shell also renders without sync
+                          // (widget tests, previews).
+                          final sync = context
+                              .select<SyncBloc?, ({int pending, int failed})>(
+                                (b) => b == null
+                                    ? (pending: 0, failed: 0)
+                                    : (
+                                        pending: b.state.status.pendingCount,
+                                        failed: b.state.status.failedCount,
+                                      ),
+                              );
+                          final colors = Theme.of(context).colorScheme;
+                          // Settings, the person's own profile and signing out
+                          // are not places a till goes during a sale. They sit
+                          // at the foot of the rail, away from the work, where
+                          // every other desktop app keeps them.
+                          const footPaths = {'/app-settings', '/profile'};
+                          final work = destinations
+                              .where((d) => !footPaths.contains(d.path))
+                              .toList();
+                          final foot = destinations
+                              .where((d) => footPaths.contains(d.path))
+                              .toList();
+                          var workIndex = work.indexWhere(
+                            (d) => d.path == location,
+                          );
+                          if (workIndex < 0) {
+                            workIndex = work.indexWhere(
+                              (d) => d.matches(location),
                             );
                           }
-                          return NavigationRailDestination(
-                            icon: icon,
-                            selectedIcon: selectedIcon,
-                            label: Text(d.label(context)),
+                          return NavigationRail(
+                            selectedIndex: workIndex < 0 ? null : workIndex,
+                            onDestinationSelected: (i) =>
+                                context.go(work[i].path),
+                            trailingAtBottom: true,
+                            trailing: _RailFoot(
+                              destinations: foot,
+                              location: location,
+                            ),
+                            labelType: NavigationRailLabelType.none,
+                            leading: const _RailHeader(),
+                            destinations: work.map((d) {
+                              Widget icon = Icon(d.icon);
+                              Widget selectedIcon = Icon(d.selectedIcon);
+                              if (d.path == '/sync' &&
+                                  (sync.pending > 0 || sync.failed > 0)) {
+                                final badgeColor = sync.failed > 0
+                                    ? colors.error
+                                    : colors.secondary;
+                                final label = sync.failed > 0
+                                    ? '${sync.failed}'
+                                    : '${sync.pending}';
+                                icon = Badge(
+                                  backgroundColor: badgeColor,
+                                  label: Text(label),
+                                  child: icon,
+                                );
+                                selectedIcon = Badge(
+                                  backgroundColor: badgeColor,
+                                  label: Text(label),
+                                  child: selectedIcon,
+                                );
+                              }
+                              final name = d.label(context);
+                              return NavigationRailDestination(
+                                icon: Tooltip(message: name, child: icon),
+                                selectedIcon: Tooltip(
+                                  message: name,
+                                  child: selectedIcon,
+                                ),
+                                label: Text(name),
+                              );
+                            }).toList(),
                           );
-                        }).toList(),
-                      );
-                    },
+                        },
+                      ),
+                    ),
                   ),
-                  const VerticalDivider(thickness: 1, width: 1),
                   Expanded(
                     child: Column(
                       children: [
                         Expanded(child: child),
                         if (actionBar != null)
-                          // Spans the content area, on the page gutter.
                           Padding(
                             padding: EdgeInsets.fromLTRB(
-                              _gutter(context), 8, _gutter(context), 16),
-                            child: actionBar,
+                              _gutter(context),
+                              8,
+                              _gutter(context),
+                              16,
+                            ),
+                            // TwoActionBar's buttons are Expanded for the
+                            // mobile bottom-bar case; on a wide desktop
+                            // window that stretches them into oversized
+                            // pills, so cap and right-align the bar here
+                            // instead of letting it span the full content
+                            // width.
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 520,
+                                ),
+                                child: actionBar,
+                              ),
+                            ),
                           ),
                       ],
                     ),
@@ -543,22 +645,155 @@ class _DesktopShell extends StatelessWidget {
   }
 }
 
+/// Who is signed in, as well as the app can say.
+///
+/// A till is shared, so the header has to name whoever is ringing up sales. The
+/// name is best; an account with no name on it still has an email, and a session
+/// carrying neither says so plainly rather than drawing an avatar with nothing
+/// beside it.
+String _who(User? user) {
+  final name = (user?.fullName ?? '').trim();
+  if (name.isNotEmpty) return name;
+  final email = (user?.email ?? '').trim();
+  if (email.isNotEmpty) return email;
+  return 'Signed in';
+}
+
+/// "tenant_owner" -> "Tenant owner".
+String _humanRole(String? role) {
+  if (role == null || role.isEmpty) return '';
+  final words = role.replaceAll('_', ' ').toLowerCase();
+  return words[0].toUpperCase() + words.substring(1);
+}
+
+/// The foot of the rail: settings, the person's own profile, and the way out.
+class _RailFoot extends StatelessWidget {
+  const _RailFoot({required this.destinations, required this.location});
+
+  final List<_NavDest> destinations;
+  final String location;
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final unsent = context.read<SyncBloc?>()?.state.status.pendingCount ?? 0;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: Text(
+          unsent > 0
+              // Nothing is lost by signing out — the queue is on the device —
+              // but whoever is holding it should know it is still there.
+              ? 'This till is still holding $unsent '
+                    '${unsent == 1 ? 'sale' : 'sales'} it has not sent. They '
+                    'stay on this device and go up on the next sync.'
+              : 'You will need to sign in again to use this till.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      context.read<AuthBloc>().add(const AuthLogoutRequested());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final d in destinations)
+            _RailFootButton(
+              icon: d.matches(location) ? d.selectedIcon : d.icon,
+              label: d.label(context),
+              selected: d.matches(location),
+              onTap: () => context.go(d.path),
+            ),
+          // Signing out is not a destination, so it is set apart by a hairline
+          // rather than sitting in the row of places you can go.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Divider(height: 1, color: cs.outlineVariant),
+          ),
+          _RailFootButton(
+            icon: Icons.logout_rounded,
+            label: 'Sign out',
+            selected: false,
+            tint: cs.error,
+            onTap: () => _confirmSignOut(context),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RailFootButton extends StatelessWidget {
+  const _RailFootButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.tint,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Tooltip(
+        message: label,
+        child: IconButton(
+          onPressed: onTap,
+          icon: Icon(icon),
+          // The same filled pill the rail draws around the page you are on, so
+          // the foot does not look like a different kind of thing.
+          style: IconButton.styleFrom(
+            backgroundColor: selected ? cs.secondaryContainer : null,
+            foregroundColor: selected
+                ? cs.onSecondaryContainer
+                : (tint ?? cs.onSurfaceVariant),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RailHeader extends StatelessWidget {
+  const _RailHeader();
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthBloc>().state.user;
+    final name = _who(user);
+    final role = _humanRole(user?.role);
+    // Who is on the till matters on a shared machine, and an icon rail has no
+    // room to write it down. The avatar says it at a glance to whoever already
+    // knows the initials, and the tooltip says it in full for everyone else.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Column(
-        children: [
-          InitialsAvatar(user?.fullName ?? 'U', radius: 20),
-          const SizedBox(height: 4),
-          Text(
-            user?.firstName ?? '',
-            style: Theme.of(context).textTheme.labelSmall,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+      child: Tooltip(
+        message: role.isEmpty ? name : '$name\n$role',
+        child: InitialsAvatar(name, radius: 18),
       ),
     );
   }
