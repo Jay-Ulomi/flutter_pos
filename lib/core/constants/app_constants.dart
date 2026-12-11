@@ -4,7 +4,7 @@ import '../theme/brand_colors.dart';
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'POS Terminal';
+  static const String appName = 'Aduinola POS';
   static const String appVersion = '1.0.0';
 
   // Brand colors — delegate to BrandColors for a single source of truth.

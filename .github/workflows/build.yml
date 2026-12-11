@@ -73,7 +73,7 @@ jobs:
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          APP_PATH="build/macos/Build/Products/Release/flutter_pos.app"
+          APP_PATH="build/macos/Build/Products/Release/Aduinola POS.app"
           IDENTITY="Developer ID Application: Dwight Danda ($APPLE_TEAM_ID)"
 
           # Sign inside out: every nested binary first, then the bundle itself.
@@ -102,7 +102,7 @@ jobs:
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          APP_PATH="build/macos/Build/Products/Release/flutter_pos.app"
+          APP_PATH="build/macos/Build/Products/Release/Aduinola POS.app"
 
           # Notarization needs credentials the signing certificate does not carry. Without
           # them, ship the signed build and say so, rather than failing the job and leaving
@@ -138,7 +138,9 @@ jobs:
       - name: Zip app bundle
         run: |
           cd build/macos/Build/Products/Release
-          /usr/bin/ditto -c -k --keepParent flutter_pos.app flutter_pos_macos.zip
+          # The bundle's name carries a space now, so it is quoted. The asset
+          # keeps its old name: the download links on the site point at it.
+          /usr/bin/ditto -c -k --keepParent "Aduinola POS.app" flutter_pos_macos.zip
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
