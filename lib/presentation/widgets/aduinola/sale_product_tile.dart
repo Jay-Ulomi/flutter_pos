@@ -71,8 +71,7 @@ class SaleProductTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _ImageArea(
-                hasPhoto: hasPhoto,
+              Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Stack(
@@ -145,7 +144,6 @@ class SaleProductTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleSmall,
               ),
-              if (!hasPhoto) const Spacer(),
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -232,20 +230,5 @@ class _StepButton extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// The top of a product tile: a photograph fills what is left of the tile, a
-/// placeholder takes a band and gives the rest to the words.
-class _ImageArea extends StatelessWidget {
-  const _ImageArea({required this.hasPhoto, required this.child});
-
-  final bool hasPhoto;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (hasPhoto) return Expanded(child: child);
-    return SizedBox(height: 64, child: child);
   }
 }
